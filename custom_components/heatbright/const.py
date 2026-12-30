@@ -211,6 +211,8 @@ CONF_KEEP_LAST_OPEN: Final = "keep_last_open"
 # room may wait for others, and how far below its target it may be meanwhile (°C).
 CONF_BOILER_MIN_LOAD: Final = "boiler_min_load"
 CONF_BUNDLE_WAIT: Final = "bundle_wait_minutes"
+# °C the rooms of a lower priority leave to a cold room of a higher one (0: none).
+CONF_PRIORITY_YIELD: Final = "priority_yield"
 CONF_BUNDLE_DROP: Final = "bundle_max_drop"
 # The gas meter (m³, a total), e.g. from the P1 port.
 CONF_GAS_SENSOR: Final = "gas_sensor"
@@ -325,6 +327,7 @@ HOUSE_DEFAULTS: Final = {
     CONF_BOILER_MIN_LOAD: 0.0,
     CONF_BUNDLE_WAIT: 60,
     CONF_BUNDLE_DROP: 0.6,
+    CONF_PRIORITY_YIELD: 0.5,
     CONF_BOILER_BOOST: True,
     CONF_SOURCE_CRITERION: CRITERION_NONE,
     CONF_SOURCE_COLD_BELOW: -5.0,
@@ -446,6 +449,9 @@ CONF_FAST_ROLE: Final = "fast_role"
 FAST_ROLE_BOOST: Final = "boost"
 FAST_ROLE_FIRST: Final = "first"
 CONF_FAST_MIN_OUTDOOR: Final = "fast_min_outdoor"
+# Which rooms come first: high, normal or low, and a schedule of it (see priority.py).
+CONF_PRIORITY: Final = "priority"
+CONF_PRIORITY_SCHEDULE: Final = "priority_schedule"
 CONF_HEAT_POWER: Final = "heat_power"
 CONF_STORE_DEGREES: Final = "store_degrees"
 CONF_FAST_CLIMATES: Final = "fast_climates"
@@ -559,6 +565,8 @@ ROOM_DEFAULTS: Final = {
     CONF_FAST_ROLE: FAST_ROLE_BOOST,
     CONF_FAST_MIN_OUTDOOR: 5.0,
     CONF_PASSIVE_POWER: 0.0,
+    CONF_PRIORITY: "normal",
+    CONF_PRIORITY_SCHEDULE: "",
     CONF_CLIMATES: [],
     CONF_SWITCHES: [],
     CONF_COMMAND_MODE: COMMAND_PRESET,

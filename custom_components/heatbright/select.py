@@ -13,6 +13,7 @@ from . import AdvancedClimateConfigEntry
 from .const import CONF_SCHEDULE_SOURCE, MODES, SCHEDULE_INTERNAL
 from .entity import HouseEntity, RoomEntity
 from .house import House
+from .priority import PRIORITIES
 from .room import Room
 from .scenarios import activate, active_scenario, scenario_subentries
 from .util import iso
@@ -29,6 +30,8 @@ async def async_setup_entry(
     if house.secondary_source:
         async_add_entities([HeatSourceSelect(house)])
     for room in house.rooms.values():
+        if room.uses_house_source and not room.is_whole_house and house.source_entity:
+            async_add_entities([PrioritySelect(room)], config_subentry_id=room.id)
         if room.config.get(CONF_SCHEDULE_SOURCE, SCHEDULE_INTERNAL) == SCHEDULE_INTERNAL:
             async_add_entities([ProfileSelect(room)], config_subentry_id=room.id)
 
@@ -129,6 +132,29 @@ class HeatSourceSelect(HouseEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         """Choose the heat source."""
         await self.house.async_set_source(option)
+
+
+class PrioritySelect(RoomEntity, SelectEntity):
+    """The priority of a room: by its settings (auto), or one chosen by hand."""
+
+    def __init__(self, room: Room) -> None:
+        """Initialize."""
+        super().__init__(room, "priority")
+        self._attr_options = ["auto", *PRIORITIES]
+
+    @property
+    def current_option(self) -> str:
+        """The choice."""
+        return self.room.priority_choice or "auto"
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        """The priority that applies now."""
+        return {"active": self.room.priority}
+
+    async def async_select_option(self, option: str) -> None:
+        """Choose it."""
+        await self.room.async_choose_priority(option)
 
 
 class ProfileSelect(RoomEntity, SelectEntity):

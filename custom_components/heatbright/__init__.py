@@ -24,6 +24,8 @@ from .const import (
     CONF_BOILER_ENTITY,
     CONF_CIRCUIT,
     CONF_CIRCUITS,
+    CONF_PRIORITY,
+    CONF_PRIORITY_SCHEDULE,
     CONF_PROFILE_DAYS,
     CONF_SCHEDULE,
     CONF_SCHEDULE_SOURCE,
@@ -31,6 +33,7 @@ from .const import (
     DEFAULT_SCHEDULE,
     DISPLAY_KEYS,
     DOMAIN,
+    ROOM_DEFAULTS,
     SCHEDULE_INTERNAL,
     STORAGE_VERSION,
     SUBENTRY_ROOM,
@@ -165,6 +168,7 @@ def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 _SCHEDULE_KEYS = (CONF_SCHEDULE, CONF_PROFILE_DAYS)
+_PRIORITY_KEYS = (CONF_PRIORITY, CONF_PRIORITY_SCHEDULE)
 
 
 def _snapshot(entry: ConfigEntry) -> tuple:
@@ -173,7 +177,7 @@ def _snapshot(entry: ConfigEntry) -> tuple:
         sid: (
             sub.title,
             sub.unique_id,
-            {k: v for k, v in sub.data.items() if k not in _SCHEDULE_KEYS},
+            {k: v for k, v in sub.data.items() if k not in (*_SCHEDULE_KEYS, *_PRIORITY_KEYS)},
         )
         for sid, sub in entry.subentries.items()
         if sub.subentry_type == SUBENTRY_ROOM
@@ -193,6 +197,10 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
     if house is not None and _snapshot(entry) == getattr(house, "config_snapshot", None):
         for sid, sub in entry.subentries.items():
             room = house.rooms.get(sid)
+            if room is not None:
+                for key in _PRIORITY_KEYS:
+                    room.config[key] = sub.data.get(key, ROOM_DEFAULTS[key])
+                room.apply_priorities()
             if room is not None and any(
                 sub.data.get(key) != room.config.get(key) for key in _SCHEDULE_KEYS
             ):

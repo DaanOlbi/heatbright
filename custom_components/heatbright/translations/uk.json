@@ -416,7 +416,8 @@
           "source_criterion": "Автоматичний вибір джерела тепла",
           "boiler_min_load": "Least heat for a start",
           "bundle_wait_minutes": "Longest wait for other rooms",
-          "bundle_max_drop": "Start at once below the target by"
+          "bundle_max_drop": "Start at once below the target by",
+          "priority_yield": "Rooms of a lower priority give way by"
         },
         "data_description": {
           "boiler_min_rooms": "Скільки кімнат мають запросити тепло, щоб запустити джерело. 1 — достатньо будь-якої кімнати. Додаткові кімнати (для яких вимкнено можливість запуску джерела тепла будинку) не враховуються.",
@@ -429,7 +430,8 @@
           "source_criterion": "Що визначає вибір додаткового джерела в автоматичному режимі: надлишок сонячної енергії (датчик PV перевищує поріг у розділі «Енергія»), холодна погода (температура нижче заданої на наступному кроці), дешева електроенергія (ціна не перевищує нижню межу в розділі «Енергія») або власна сутність (вибрана сутність увімкнення / вимкнення: увімкнено — використовується додаткове джерело). Відображаються лише налаштовані в будинку варіанти. «Немає» (типово): автоматичний вибір не використовується, джерело вибирається вручну або автоматизацією. Для надлишку PV використовуйте потужність виробітку панелей або надлишок, що враховує тепловий насос: датчик експорту зменшується відразу після запуску насоса, через що джерела перемикатимуться одне на одне.",
           "boiler_min_load": "Switches the smart boiler control on. The boiler starts once the rooms that ask can take this much heat together; floors that need heat later today take the rest. Fill in the smallest power of the boiler (kW, in its manual). 0 (default) = off: every call starts the boiler.",
           "bundle_wait_minutes": "After this time the boiler starts anyway, also for one small room.",
-          "bundle_max_drop": "A room this far below its target does not wait. Frost protection, a manual change and an optimal start never wait."
+          "bundle_max_drop": "A room this far below its target does not wait. Frost protection, a manual change and an optimal start never wait.",
+          "priority_yield": "While a room of a higher priority is 0.5 °C or more below its target, the target of the others is this much lower, so the heat goes there first. At most 3 hours in a row, and only as long as the remaining rooms take enough heat for the boiler. 0 = never."
         }
       },
       "boiler_circuits": {
@@ -917,6 +919,18 @@
             "fast_min_outdoor": "Only for the task First. Below it the second heating only helps. Needs an outdoor temperature in the house settings.",
             "fast_below": "Until the room is almost at its target again. Needs a temperature sensor in the room."
           }
+        },
+        "priority": {
+          "title": "Priority",
+          "description": "Which room comes first when there is not enough heat for all of them. High: starts the boiler sooner, and warmer rooms of a lower priority leave it the heat. Low: takes heat while the boiler runs for others, and starts it for itself only from 1 °C below its target. {error}",
+          "data": {
+            "priority": "Priority",
+            "priority_schedule": "Schedule of the priority"
+          },
+          "data_description": {
+            "priority": "Applies when the schedule below is empty.",
+            "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 low`. Living room: `07:00 high, 22:00 low`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 low` (workday, weekend, mon … sun). Easier to edit in the priority card."
+          }
         }
       },
       "abort": {
@@ -1125,6 +1139,25 @@
               "secondary": "Додаткове"
             }
           }
+        }
+      },
+      "priority": {
+        "name": "Priority",
+        "state_attributes": {
+          "active": {
+            "name": "Now",
+            "state": {
+              "high": "High",
+              "normal": "Normal",
+              "low": "Low"
+            }
+          }
+        },
+        "state": {
+          "high": "High",
+          "normal": "Normal",
+          "low": "Low",
+          "auto": "Automatic (settings)"
         }
       }
     },
@@ -1371,6 +1404,13 @@
         "boost": "Helping",
         "first": "First, when it is mild"
       }
+    },
+    "priority": {
+      "options": {
+        "high": "High",
+        "normal": "Normal",
+        "low": "Low"
+      }
     }
   },
   "services": {
@@ -1483,6 +1523,28 @@
         "cancel": {
           "name": "Скасувати",
           "description": "Повернутися до поточного розкладу."
+        }
+      }
+    },
+    "set_priority": {
+      "name": "Set priority",
+      "description": "Save the priority of a room, or its schedule.",
+      "fields": {
+        "priority": {
+          "name": "Priority",
+          "description": "Applies when there is no schedule."
+        },
+        "schedule": {
+          "name": "Schedule",
+          "description": "e.g. `22:00 high, 07:00 low`. Empty: no schedule."
+        },
+        "room": {
+          "name": "Кімната",
+          "description": "Назва або ID кімнати."
+        },
+        "entity_id": {
+          "name": "Сутності",
+          "description": "Будь-яка сутність кімнати (або її термостата)."
         }
       }
     }

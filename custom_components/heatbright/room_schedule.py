@@ -200,7 +200,7 @@ class RoomSchedule:
         solar = float(self.config.get(CONF_SOLAR_OFFSET) or 0)
         if solar and self.house.sunny():
             offsets.append(("solar_gain", solar))
-        return offsets
+        return offsets + self._priority_offset()
 
     def _valve_exercise_due(self, now: datetime) -> bool:
         """True during the weekly valve exercise."""

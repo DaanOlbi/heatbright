@@ -104,3 +104,25 @@ set_schedule:
     profile_days:
       selector:
         object:
+
+set_priority:
+  fields:
+    room:
+      example: "Bedroom"
+      selector:
+        text:
+    entity_id:
+      selector:
+        entity:
+          integration: heatbright
+          multiple: true
+    priority:
+      selector:
+        select:
+          options: [high, normal, low]
+          translation_key: priority
+    schedule:
+      example: "22:00 high, 07:00 low"
+      selector:
+        text:
+          multiline: true

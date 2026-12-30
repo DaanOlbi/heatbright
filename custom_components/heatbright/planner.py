@@ -48,6 +48,7 @@ class Call:
     power: float
     since: datetime
     urgent: bool = False
+    wait: float = 1.0  # the part of the longest wait it has
 
 
 @dataclass(slots=True)
@@ -85,7 +86,7 @@ def decide_start(
         return Start(True, REASON_LOAD)
     if load >= min_load / 2 and load + store_power >= min_load:
         return Start(True, REASON_STORE)
-    until = min(call.since for call in calls) + max_wait
+    until = min(call.since + max_wait * call.wait for call in calls)
     if now >= until:
         return Start(True, REASON_WAITED)
     return Start(False, "bundle", until)

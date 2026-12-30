@@ -40,6 +40,7 @@ from .const import (
     CONF_PRICE_LOW,
     CONF_PRICE_LOW_ENTITY,
     CONF_PRICE_SENSOR,
+    CONF_PRIORITY_YIELD,
     CONF_PV_SENSOR,
     CONF_PV_THRESHOLD,
     CONF_SEASON_MODE,
@@ -67,6 +68,7 @@ from .const import (
     SEASON_AUTO,
 )
 from .planner import REASON_OFF, Call, Start, decide_start
+from .priority import HIGH_WAIT, needing, yielding
 from .room import Room
 from .util import (
     FAHRENHEIT,
@@ -83,6 +85,9 @@ from .util import (
 
 _LOGGER = logging.getLogger(__name__.rsplit(".", 1)[0] + ".house")
 
+
+# The longest time the rooms leave the heat to one room.
+YIELD_LONGEST = timedelta(hours=3)
 
 # The rules that keep the house lower than its schedule, each counted as the time
 # at least one room is under it (the time of the house, not added up per room).
@@ -545,6 +550,8 @@ class HouseSource:
             "reason": self.source_waiting or self.start.reason,
             "waits_until": iso(self.start.until),
             "stores": sorted(names[r] for r in self.stores if r in names),
+            "yielding": sorted(names[r] for r in self.yielding_rooms if r in names),
+            "low_priority": sorted(names[r] for r in self.waiting_rooms if r in names),
             "left_to_sun": sorted(names[r] for r in self.sun_rooms if r in names),
         }
 
@@ -562,12 +569,17 @@ class HouseSource:
         self.helped_rooms = {
             rid for rid, room in starters.items() if room.heat_demand and room.left_to_fast()
         }
+        # Of low priority: they take heat along with the others.
+        self.waiting_rooms = {
+            rid
+            for rid, room in starters.items()
+            if room.left_for_priority() and room.heat_demand and rid not in self.helped_rooms
+        }
+        left = self.helped_rooms | self.waiting_rooms
         if not self.planner_active or self.paused:
             self.stores = set()
-            asked = any(
-                room.heat_demand and rid not in self.helped_rooms for rid, room in starters.items()
-            )
-            self.start = Start(asked or not self.helped_rooms, REASON_OFF)
+            asked = any(room.heat_demand and rid not in left for rid, room in starters.items())
+            self.start = Start(asked or not left, REASON_OFF)
             return
         _, running = self.heat_source_state()
         max_drop = float(self.options[CONF_BUNDLE_DROP])
@@ -576,7 +588,7 @@ class HouseSource:
             if not room.heat_demand:
                 self._calls_since.pop(rid, None)
                 continue
-            if rid in self.helped_rooms:
+            if rid in left:
                 self._calls_since.pop(rid, None)
                 continue
             if room.left_to_sun(now):
@@ -586,7 +598,8 @@ class HouseSource:
             # Asked while the source ran: its waiting begins once it is off.
             since = now if running else self._calls_since.get(rid, now)
             self._calls_since[rid] = since
-            calls.append(Call(rid, room.power, since, room.is_urgent(max_drop)))
+            wait = HIGH_WAIT if room.is_first else 1.0
+            calls.append(Call(rid, room.power, since, room.is_urgent(max_drop), wait))
         self.stores = (
             {
                 rid
@@ -600,12 +613,33 @@ class HouseSource:
             now,
             bool(running),
             calls,
-            sum(sourced[rid].power for rid in self.stores)
+            sum(sourced[rid].power for rid in self.stores | self.waiting_rooms)
             # Loops without a valve take heat too (a store is counted already).
             + sum(r.passive_power for rid, r in sourced.items() if rid not in self.stores),
             float(self.options[CONF_BOILER_MIN_LOAD]),
             timedelta(minutes=float(self.options[CONF_BUNDLE_WAIT])),
         )
+
+    def _update_yielding(self, now: datetime) -> bool:
+        """Choose the rooms that leave the heat to a colder room of a higher priority
+        (True when it changed)."""
+        previous = self.yielding_rooms
+        if self.paused or not self.source_entity or not float(self.options[CONF_PRIORITY_YIELD]):
+            self._needy_since = {}
+            self.yielding_rooms = set()
+            return previous != self.yielding_rooms
+        claims = [room.claim() for room in self.rooms.values() if room.uses_house_source]
+        needy = needing(claims, set(self._needy_since))
+        self._needy_since = {rid: self._needy_since.get(rid, now) for rid in needy}
+        # One that does not get warm (a valve that is stuck) does not hold the others for ever.
+        needy = {rid for rid in needy if now - self._needy_since[rid] < YIELD_LONGEST}
+        self.yielding_rooms = yielding(
+            claims,
+            needy,
+            float(self.options[CONF_BOILER_MIN_LOAD]),
+            sum(room.passive_power for room in self.rooms.values()),
+        )
+        return self.yielding_rooms != previous
 
     def _note_demand_gap(
         self,

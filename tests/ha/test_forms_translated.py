@@ -41,6 +41,7 @@ NUMBER_LIMITS: dict[tuple[str, str], tuple[Any, ...]] = {
     ("boiler_details", "boiler_min_off"): (0.0, 60.0, 1.0, "min"),
     ("boiler_details", "boiler_min_load"): (0.0, 50.0, 0.1, "kW"),
     ("boiler_details", "bundle_wait_minutes"): (0.0, 240.0, 5.0, "min"),
+    ("boiler_details", "priority_yield"): (0.0, 1.5, 0.1, "°C"),
     ("boiler_details", "bundle_max_drop"): (0.3, 3.0, 0.1, "°C"),
     ("emitter", "heat_power"): (0.0, 30.0, 0.1, "kW"),
     ("emitter", "passive_power"): (0.0, 30.0, 0.1, "kW"),

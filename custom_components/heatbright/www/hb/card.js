@@ -19,6 +19,7 @@
  *   runtime_period: day          # heating time shown for: day | week | month (tap to change)
  */
 
+import { CARD_TEXT, listSmallCards, registerSmallCards } from "./cards/register.js";
 import { EDITOR_LABELS, EDITOR_PERIODS, EDITOR_SCHEMA } from "./card/editor.js";
 import { thinPoints } from "./chart/data.js";
 import { HbBase } from "./core/base.js";
@@ -27,7 +28,7 @@ import { esc } from "./core/format.js";
 import { languageOf, TEXT } from "./core/i18n.js";
 import { STYLE } from "./core/style.js";
 
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.3.0";
 
 class HeatBrightCard extends HbBase {
   /** Visual editor of the card (Home Assistant form). */
@@ -196,10 +197,13 @@ const defineTag = (tag) => {
     return false;
   }
 };
-const registerCard = () => defineTag(CARD_TAG);
+const registerCard = () => {
+  registerSmallCards();
+  return defineTag(CARD_TAG);
+};
 
-if (!window.__smartHeatingControlCardLoaded) {
-  window.__smartHeatingControlCardLoaded = CARD_VERSION;
+if (!window.__heatBrightCardLoaded) {
+  window.__heatBrightCardLoaded = CARD_VERSION;
   registerCard();
   window.customCards = window.customCards || [];
   if (!window.customCards.some((c) => c.type === CARD_TAG)) {
@@ -211,7 +215,8 @@ if (!window.__smartHeatingControlCardLoaded) {
       documentationURL: "https://github.com/DaanOlbi/heatbright",
     });
   }
-  console.info(`%c SMART-HEATING-CONTROL-CARD %c ${CARD_VERSION} `, "color:#fff;background:#f08c00", "");
+  listSmallCards();
+  console.info(`%c HEATBRIGHT-CARD %c ${CARD_VERSION} `, "color:#fff;background:#f08c00", "");
   let checks = 0;
   const watch = setInterval(() => {
     registerCard();
@@ -223,4 +228,4 @@ if (!window.__smartHeatingControlCardLoaded) {
 }
 
 // For the tests of the card (tests/card/page.html): module code is not global.
-export { TEXT, EDITOR_LABELS, thinPoints };
+export { TEXT, EDITOR_LABELS, CARD_TEXT, thinPoints };

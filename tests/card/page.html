@@ -14,6 +14,12 @@ window.mount = (config, hassOpts) => {
   window.card = document.createElement("heatbright-card");
   card.setConfig(config); host.appendChild(card); card.hass = makeHass(hassOpts); return true;
 };
+// A small card (status, boiler, gas, priority).
+window.mountSmall = (name, config, hassOpts) => {
+  const host = document.getElementById("host"); host.innerHTML = "";
+  window.card = document.createElement(`heatbright-${name}-card`);
+  card.setConfig(config); host.appendChild(card); card.hass = makeHass(hassOpts); return true;
+};
 window.mountPanel = (hassOpts, { narrow = false } = {}) => {
   const host = document.getElementById("host"); host.innerHTML = ""; host.style.maxWidth = "none"; host.style.margin = "0";
   window.panel = document.createElement("hb-panel");

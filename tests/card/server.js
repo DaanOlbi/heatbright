@@ -31,6 +31,11 @@ function start({ card = REPO } = {}) {
   const roots = { repo: REPO, card: path.resolve(card) };
   const server = http.createServer((req, res) => {
     let url = decodeURIComponent(new URL(req.url, "http://x").pathname);
+    // Asked for by the browser itself: not an error of the card.
+    if (url === "/favicon.ico") {
+      res.writeHead(204).end();
+      return;
+    }
     const modules = url.match(/^\/heatbright\/[^/]+\/hb\/(.*)$/);
     if (modules) url = `/custom_components/heatbright/www/hb/${modules[1]}`;
     const root = url.startsWith("/custom_components/") ? roots.card : roots.repo;

@@ -20,6 +20,7 @@
       reevaluate: `button.${hp}_reevaluate`, clear_vacation: `button.${hp}_clear_vacation`,
       ...(o.scenarios ? { scenario: `select.${hp}_scenario` } : {}),
       ...(o.source ? { heat_source: `select.${hp}_heat_source` } : {}),
+      ...(o.houseEntities || {}),
       ...(o.ruleTimes ? Object.fromEntries(["away", "unoccupied", "optimal_stop", "window"].map((k) => [`time_${k}`, `sensor.${hp}_time_${k}`])) : {}),
     };
     const states = {};
@@ -53,6 +54,7 @@
       e.heat_demand = `binary_sensor.${p}_heat_demand`; e.window_open = `binary_sensor.${p}_window_open`;
       e.manual_override = `binary_sensor.${p}_manual_override`; e.child_lock = `switch.${p}_child_lock`;
       e.clear_override = `button.${p}_clear_override`; e.reset_learning = `button.${p}_reset_learning`;
+      if (r.attrs?.priority) e.priority = `select.${p}_priority`;
       for (const lv of ["home", "eco", "away", "sleep", "comfort", "activity", "nearby"]) e[`level_${lv}`] = `number.${p}_level_${lv}`;
       const cur = r.current === undefined ? 20.2 : r.current;
       const plan = [{ at: iso(now), preset: r.preset || "home" }, { at: iso(now + 3 * HOUR), preset: "sleep" }, { at: iso(now + 10 * HOUR), preset: "home" }];

@@ -679,6 +679,14 @@ async def test_room_of_the_heat_source_may_be_a_secondary_room(hass: HomeAssista
     result = await flow.async_configure(result["flow_id"], {"starts_house_source": False})
     assert result["step_id"] == "emitter"
     result = await flow.async_configure(result["flow_id"], {"emitter": "convectors"})
+    assert result["step_id"] == "priority"
+    result = await flow.async_configure(
+        result["flow_id"], {"priority": "low", "priority_schedule": "25:00 high"}
+    )
+    assert result["errors"] == {"priority_schedule": "invalid_schedule"}
+    result = await flow.async_configure(
+        result["flow_id"], {"priority": "low", "priority_schedule": "22:00 hoog, 07:00 laag"}
+    )
     assert result["step_id"] == "control_on_off"
     # A room with its own heat is not asked.
     result = await flow.async_init((entry.entry_id, SUBENTRY_ROOM), context={"source": SOURCE_USER})
@@ -1499,6 +1507,14 @@ async def test_top_up_is_saved(hass: HomeAssistant) -> None:
     )
     assert result["step_id"] == "emitter"
     result = await flow.async_configure(result["flow_id"], {"emitter": "convectors"})
+    assert result["step_id"] == "priority"
+    result = await flow.async_configure(
+        result["flow_id"], {"priority": "low", "priority_schedule": "25:00 high"}
+    )
+    assert result["errors"] == {"priority_schedule": "invalid_schedule"}
+    result = await flow.async_configure(
+        result["flow_id"], {"priority": "low", "priority_schedule": "22:00 hoog, 07:00 laag"}
+    )
     assert result["step_id"] == "control_on_off"
     assert flow._progress[result["flow_id"]]._data["top_up"] is True
 

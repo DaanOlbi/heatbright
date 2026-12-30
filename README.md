@@ -12,6 +12,7 @@ Gebouwd op [Smart Heating Control (SHC) 2.7.3](https://github.com/sandreialexand
 | Vloerverwarming | regelt als elke andere kamer | kijkt 12 uur vooruit en neemt warmte op terwijl de ketel toch draait |
 | Zon | telt mee in de voorspelling | een koele vloer die de zon zelf opwarmt, start de ketel niet |
 | Tweede verwarming in een kamer | niet | springt bij, of verwarmt eerst bij zacht weer |
+| Prioriteit per ruimte | niet | hoog, normaal of laag, met een eigen schema (nacht: slaapkamer, dag: leefruimte) |
 | Kring zonder kraan | niet bekend | telt mee als warmteafname |
 | Gas | niet | gas voor verwarming, ketelstarts en gas per graaddag, met en zonder slimme regeling |
 
@@ -81,6 +82,41 @@ Elke kamer heeft een eerste verwarming en eventueel een tweede.
 
 Koelen met de integratie zit er niet in.
 
+## Prioriteiten
+
+Elke kamer heeft een prioriteit: **hoog**, **normaal** of **laag**, met eventueel een schema. Instellen kan bij de kamer (stap Prioriteit), op de prioriteitenkaart, met de keuzelijst **Prioriteit** van de kamer of met de actie `heatbright.set_priority`.
+
+```
+22:00 hoog, 07:00 normaal
+weekend: 23:00 hoog, 09:00 normaal
+```
+
+Een regel zonder naam geldt elke dag. `workday`, `weekend` en `mon` tot `sun` gelden voor die dagen. Voor het eerste tijdstip van een dag loopt de laatste prioriteit van de dag ervoor door.
+
+| Prioriteit | Wat het doet |
+|---|---|
+| Hoog | De ketel wacht hoogstens een kwart van de wachttijd op andere kamers en start al bij een kleinere daling. Zit de kamer 0,5 °C of meer onder haar doel, dan wijken kamers met een lagere prioriteit. |
+| Normaal | Zoals zonder prioriteiten. |
+| Laag | Warmt mee op als de ketel toch draait. Start hem pas zelf vanaf 1 °C onder het doel. |
+
+Wijken betekent: het doel ligt tijdelijk 0,5 °C lager (Huis → Instellingen → Warmtebron, 0 = uit), hoogstens 3 uur. Een kamer wijkt alleen als de andere kamers samen nog genoeg warmte opnemen voor de ketel. Vorstbeveiliging en een handmatige wijziging wijken nooit. Een prioriteit verandert het temperatuurschema niet. Een kamer die met optimale start vroeger begint te verwarmen, krijgt dan al de prioriteit van het moment waarop ze warm moet zijn.
+
+Gebruik voor een leefruimte met vloerverwarming 's nachts liever **normaal** dan **laag**: een vloer die 's nachts verder afkoelt, haalt dat overdag bij vriesweer moeilijk in.
+
+## Kaarten
+
+Alle kaarten komen mee met de integratie en staan in de kaartkiezer van het dashboard.
+
+| Kaart | Type | Toont |
+|---|---|---|
+| HeatBright | `custom:heatbright-card` | alles van huis en kamers, met schema's |
+| Overzicht | `custom:heatbright-status-card` | ketel, buiten, aanwezigheid en de koudste kamers |
+| Ketel | `custom:heatbright-boiler-card` | wat de ketel doet en waarom, starts en branduren per dag, slimme starts aan/uit |
+| Gas | `custom:heatbright-gas-card` | gas per dag, per graaddag met en zonder slimme starts, kosten als je `price` invult |
+| Prioriteiten | `custom:heatbright-priority-card` | wie nu voorrang krijgt, de dag van elke kamer, en aanpassen |
+
+Opties: `title`, `house` (sensor Aanwezigheid van het huis, bij meer dan één huis), `rooms`, `max_rooms` (overzicht), `days` (ketel en gas) en `price` (gas, per m³). De ketelkaart heeft een ingestelde ketel nodig, de gaskaart een gasmeter. De vier kleine kaarten zijn er in het Nederlands en het Engels.
+
 ## Gasverbruik
 
 Kies onder Energie de gasmeterstand. Gas dat verbruikt wordt terwijl de ketel niet verwarmt (warm water, koken) wordt apart geteld. De digitale meter geeft de gasstand hoogstens om de 5 minuten door, dus warm water tijdens het verwarmen telt mee als verwarming. **Gas per graaddag** haalt het weer eruit, zodat je weken kunt vergelijken.
@@ -104,3 +140,5 @@ De integratie schakelt alleen de warmtevraag. De eigen beveiligingen van de kete
 | Gas bij 0 °C | 13,7 m³ | 13,7 m³ |
 
 Dit toont de richting, niet wat een echt huis zal besparen. In deze simulatie daalt het aantal starts bij zacht weer en zijn de kamers warmer, maar het gasverbruik blijft gelijk.
+
+Met prioriteiten (slaapkamers 's nachts hoog, leefruimte overdag hoog, verder normaal) hadden de slaapkamers bij 7 °C ongeveer een vijfde minder kou en ging het van 8,0 naar 8,7 branderstarts per dag. Bij 0 °C maakte het bijna niets uit, want dan brandt de ketel bijna de hele dag voor alle kamers.

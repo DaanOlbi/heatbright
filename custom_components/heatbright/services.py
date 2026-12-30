@@ -15,6 +15,8 @@ from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_PRIORITY,
+    CONF_PRIORITY_SCHEDULE,
     CONF_PROFILE_DAYS,
     CONF_SCHEDULE,
     CONF_SCHEDULE_SOURCE,
@@ -37,7 +39,8 @@ from .util import to_celsius
 
 if TYPE_CHECKING:
     from .house import House
-    from .room import Room
+from .priority import PRIORITIES, format_priorities, parse_priorities
+from .room import Room
 
 ATTR_ROOM = "room"
 ATTR_ENTITY = "entity_id"
@@ -58,6 +61,8 @@ SERVICE_SET_VACATION = "set_vacation"
 SERVICE_REEVALUATE = "reevaluate"
 SERVICE_SET_SCHEDULE = "set_schedule"
 SERVICE_ADVANCE = "advance_schedule"
+SERVICE_SET_PRIORITY = "set_priority"
+ATTR_PRIORITY = "priority"
 
 ROOM_SELECTOR = {
     vol.Optional(ATTR_ROOM): cv.string,
@@ -88,6 +93,14 @@ SET_SCHEDULE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_SCHEDULE): cv.string,
         vol.Optional(ATTR_PROFILES): dict,
         vol.Optional(ATTR_PROFILE_DAYS): dict,
+    }
+)
+
+SET_PRIORITY_SCHEMA = vol.Schema(
+    {
+        **ROOM_SELECTOR,
+        vol.Optional(ATTR_PRIORITY): vol.In(PRIORITIES),
+        vol.Optional(ATTR_SCHEDULE): cv.string,
     }
 )
 
@@ -320,6 +333,30 @@ def async_setup_services(hass: HomeAssistant) -> None:
             )
             # The update listener applies the new schedule without a reload.
 
+    async def set_priority(call: ServiceCall) -> None:
+        """Save the priority of rooms, or its schedule (empty text: no schedule)."""
+        data: dict[str, Any] = {}
+        if ATTR_PRIORITY in call.data:
+            data[CONF_PRIORITY] = call.data[ATTR_PRIORITY]
+        if ATTR_SCHEDULE in call.data:
+            try:
+                parsed = parse_priorities(call.data[ATTR_SCHEDULE])
+            except ScheduleError as err:
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="invalid_schedule",
+                    translation_placeholders={"error": str(err)},
+                ) from err
+            data[CONF_PRIORITY_SCHEDULE] = format_priorities(parsed)
+        for room in _rooms(hass, call, required=True):
+            entry = room.house.entry
+            subentry = entry.subentries[room.id]
+            hass.config_entries.async_update_subentry(
+                entry, subentry, data={**subentry.data, **data}
+            )
+            # The update listener applies it without a reload.
+
+    hass.services.async_register(DOMAIN, SERVICE_SET_PRIORITY, set_priority, SET_PRIORITY_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_SET_OVERRIDE, set_override, SET_OVERRIDE_SCHEMA)
     hass.services.async_register(
         DOMAIN, SERVICE_CLEAR_OVERRIDE, clear_override, CLEAR_OVERRIDE_SCHEMA

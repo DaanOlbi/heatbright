@@ -134,6 +134,7 @@ ROOM_ENTITY_KEYS: dict[str, str] = {
     "clear_override": "button",
     "reset_learning": "button",
     "schedule_profile": "select",
+    "priority": "select",
     **{f"level_{preset}": "number" for preset in (*PRESETS, "nearby")},
 }
 

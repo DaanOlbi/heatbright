@@ -328,6 +328,8 @@ class DecisionSensor(RoomEntity, SensorEntity):
     _unrecorded_attributes = frozenset(
         {
             "schedule",
+            "priority_schedule",
+            "priority_today",
             "presets",
             "preset_names",
             "levels",
@@ -388,6 +390,7 @@ class DecisionSensor(RoomEntity, SensorEntity):
             "entry_id": room.house.entry.entry_id,
             "room_name": room.name,
             "reason": decision.description if decision else None,
+            **room.priority_details(),
             # The reason for the card, in its language (temperatures in the house unit).
             "reason_key": decision.key if decision else None,
             "reason_params": _reason_params(decision.params, unit) if decision else {},

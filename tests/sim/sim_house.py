@@ -129,7 +129,7 @@ class Plant:
 
 
 @pytest.mark.parametrize("mean", [0.0, 7.0])
-@pytest.mark.parametrize("mode", ["shc", "shc_topup", "smart"])
+@pytest.mark.parametrize("mode", ["shc", "shc_topup", "smart", "priority"])
 async def test_simulate(hass: HomeAssistant, freezer, mode: str, mean: float) -> None:
     """Run the days and write the figures."""
     # The clock jumps a minute at a time: not a slow callback to report.
@@ -232,6 +232,10 @@ async def test_simulate(hass: HomeAssistant, freezer, mode: str, mean: float) ->
                 "climates": [f"climate.{r.name}"],
                 "heat_power": round(r.emit * 38, 1),
             }
+        if mode == "priority" and r.name.startswith("bed"):
+            extra["priority_schedule"] = "07:00 normal, 21:00 high"
+        elif mode == "priority" and r.name == "living":
+            extra["priority_schedule"] = "06:00 high, 21:00 normal"
         data.append((r.name, {**common, **extra}))
     entry = await _house(
         hass,
@@ -251,7 +255,7 @@ async def test_simulate(hass: HomeAssistant, freezer, mode: str, mean: float) ->
     for minute in range((LEARN_DAYS + DAYS) * 1440):
         now = dt_util.utcnow()
         if minute == LEARN_DAYS * 1440:
-            await house.async_set_smart(mode == "smart")
+            await house.async_set_smart(mode in ("smart", "priority"))
             plant.reset()
             heat0 = [(r.t, r.slab) for r in rooms]
         relay = hass.states.get("input_boolean.boiler").state == "on"
@@ -283,6 +287,7 @@ async def test_simulate(hass: HomeAssistant, freezer, mode: str, mean: float) ->
         "gas_day": round((plant.gas - left / 0.92 / KWH_M3) / DAYS, 2),
         "cold_deg_h_day": round(sum(r.cold for r in rooms) / DAYS, 2),
         "hot_deg_h_day": round(sum(r.hot for r in rooms) / DAYS, 2),
+        "cold_rooms": {r.name: round(r.cold / DAYS, 2) for r in rooms},
         "learned": [x.learner.learned for x in house.rooms.values()],
     }
     OUT.mkdir(exist_ok=True)

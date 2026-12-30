@@ -42,6 +42,7 @@ from .const import (
 )
 from .engine import KIND_OFF
 from .planner import FloorOutlook, floor_outlook
+from .priority import HIGH_DROP
 from .util import as_list, climate_temp, from_celsius, heat_mode, system_unit, valid
 
 if TYPE_CHECKING:
@@ -144,7 +145,7 @@ class RoomFloor:
 
     def store_wanted(self, now: datetime, active: bool) -> bool:
         """The floor takes heat that is made anyway: it needs it later today."""
-        if not self.can_store or (self.heat_demand and not active):
+        if not self.can_store or self.yields or (self.heat_demand and not active):
             return False
         gap = self.temperature_gap()
         if gap is not None and gap >= float(self.config[CONF_HYSTERESIS]):
@@ -169,7 +170,7 @@ class RoomFloor:
         if self.fast_on and self.fast_uses_source:
             return True
         gap = self.temperature_gap()
-        return gap is None or gap >= max_drop
+        return gap is None or gap >= max_drop * (HIGH_DROP if self.is_first else 1.0)
 
     # -- the second heating of a room ---------------------------------------
     @property

@@ -67,6 +67,7 @@ from .const import (
     CONF_PRICE_LOW_ENTITY,
     CONF_PRICE_LOW_OFFSET,
     CONF_PRICE_SENSOR,
+    CONF_PRIORITY_YIELD,
     CONF_PROXIMITY_DIRECTION,
     CONF_PROXIMITY_DISTANCE,
     CONF_PV_OFFSET,
@@ -407,6 +408,7 @@ def _boiler_details(
         fields[_req(CONF_BOILER_MIN_LOAD, v, d)] = _number(0, 50, 0.1, "kW")
         fields[_req(CONF_BUNDLE_WAIT, v, d)] = _number(0, 240, 5, "min")
         fields[_req(CONF_BUNDLE_DROP, v, d)] = _number(0.3, 3, 0.1, "°C")
+        fields[_req(CONF_PRIORITY_YIELD, v, d)] = _number(0, 1.5, 0.1, "°C")
         if trv_rooms:
             # Only TRV rooms of the heat source are kept open.
             fields[_req(CONF_KEEP_LAST_OPEN, v, d)] = _bool()

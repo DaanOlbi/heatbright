@@ -172,6 +172,11 @@ class House(HousePresence, HouseCalendar, HouseWeather, HouseSource, HouseAlerts
         self.stores: set[str] = set()
         self.sun_rooms: set[str] = set()
         self.helped_rooms: set[str] = set()
+        # Priorities: rooms that need heat (since when), those that leave it to them,
+        # and those of low priority the heat source does not start for.
+        self._needy_since: dict[str, datetime] = {}
+        self.yielding_rooms: set[str] = set()
+        self.waiting_rooms: set[str] = set()
         # Gas, starts and degree days.
         self.gas = GasTracker()
         self._last_askers: list[str] = []
@@ -556,7 +561,7 @@ class House(HousePresence, HouseCalendar, HouseWeather, HouseSource, HouseAlerts
         else:
             self._count_error("source_errors", None)
         self._note_gas()
-        if self._update_keep_open() | self._update_top_up():
+        if self._update_keep_open() | self._update_top_up() | self._update_yielding(now):
             # The room kept open or topped up (or no longer) gets its TRVs set now.
             self.async_request_evaluate()
         try:

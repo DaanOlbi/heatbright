@@ -78,6 +78,8 @@ class RoomStatus:
                 return {"code": "circuit_closed", "entity": self.circuit}
             if self.id in house.helped_rooms:
                 return {"code": "source_fast"}
+            if self.id in house.waiting_rooms:
+                return {"code": "source_priority"}
             if self.id in house.sun_rooms:
                 return {"code": "source_sun"}
             if house.source_waiting:

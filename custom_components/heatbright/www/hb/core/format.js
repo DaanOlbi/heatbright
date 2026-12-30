@@ -106,6 +106,17 @@ export const FormatMixin = (Base) =>
       return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi, p.s) - Math.floor(t / 1000) * 1000;
     }
 
+    /** 12 or 24 hour clock, as set in the profile of the user (Time format). */
+    _hour12() {
+      const format = this._hass?.locale?.time_format;
+      if (format === "12") return true;
+      if (format === "24") return false;
+      // "language": the clock of the language; "system": the one of the browser.
+      const locale = format === "system" ? undefined : this._lang();
+      const cycle = new Intl.DateTimeFormat(locale, { hour: "numeric" }).resolvedOptions().hourCycle;
+      return cycle === "h11" || cycle === "h12";
+    }
+
     /** A moment as text in the language and time zone of the card. */
     _fmt(t, opts) {
       const o = { ...opts, timeZone: this._tz() };

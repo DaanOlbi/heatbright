@@ -212,6 +212,8 @@ class RoomHeating:
     def _next_wakeup(self, now: datetime, state: ScheduleState | None) -> datetime | None:
         """When to look again: the next change of the schedule, an end, a start."""
         wakeups = []
+        if (change := self.priority_change(now)) is not None:
+            wakeups.append(change)
         if state and state.next_change:
             wakeups.append(state.next_change)
         if self.override and self.override.get("until"):

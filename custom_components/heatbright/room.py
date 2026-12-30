@@ -123,6 +123,7 @@ from .room_heating import RoomHeating
 from .room_optimal import RoomOptimal
 from .room_override import RoomOverride
 from .room_presence import RoomPresence
+from .room_priority import RoomPriority
 from .room_schedule import RoomSchedule
 from .room_status import RoomStatus
 from .schedule import (
@@ -164,6 +165,7 @@ class Room(
     RoomSchedule,
     RoomHeating,
     RoomFloor,
+    RoomPriority,
 ):
     """Controller for one room (config subentry)."""
 
@@ -437,6 +439,11 @@ class Room(
         # again), and what was sent to it and when.
         self.fast_on = False
         self._fast_short = False
+        # The priority: chosen by hand (None: by the settings), and a room of low
+        # priority that starts the heat source for itself until it is warm.
+        self.priority_choice: str | None = stored.get("priority_choice")
+        self._low_starts = False
+        self.apply_priorities()
         # Devices of the second heating turned on here (only those are turned off).
         self.fast_started: set[str] = set(stored.get("fast_started") or [])
         self._fast_sent: dict[str, tuple[float | str, datetime]] = {}
@@ -562,6 +569,7 @@ class Room(
             }
         return {
             "fast_started": sorted(self.fast_started),
+            "priority_choice": self.priority_choice,
             "levels": self.levels,
             "levels_config": self.levels_config,
             "nearby_temp": self.nearby_temp,

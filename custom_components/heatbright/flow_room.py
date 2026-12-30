@@ -68,6 +68,8 @@ from .const import (
     CONF_PASSIVE_POWER,
     CONF_PRESET_MAP,
     CONF_PRESET_NAMES,
+    CONF_PRIORITY,
+    CONF_PRIORITY_SCHEDULE,
     CONF_ROOM_PICTURE,
     CONF_ROOM_PICTURE_MEDIA,
     CONF_ROOM_USERS,
@@ -158,6 +160,7 @@ from .flow_fields import (
     _UnitForms,
 )
 from .flow_house import HOUSE_ZONE_ID, _own_users
+from .priority import PRIORITIES, format_priorities, parse_priorities
 from .schedule import NAME_RE, ScheduleError, parse_schedule
 from .util import (
     as_list,
@@ -438,7 +441,7 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
                 source == SOURCE_CLIMATE or (source == SOURCE_SWITCH and relay)
             ):
                 return await self.async_step_floor()
-            return await self._after_devices()
+            return await self.async_step_priority()
         return self.async_show_form(step_id="emitter", data_schema=schema)
 
     async def async_step_floor(
@@ -450,8 +453,41 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
         )
         if user_input is not None:
             self._data = _merge(self._data, schema, self._kept(user_input))
-            return await self._after_devices()
+            return await self.async_step_priority()
         return self.async_show_form(step_id="floor", data_schema=schema)
+
+    async def async_step_priority(
+        self, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        """Which rooms come first, also by the time of the day."""
+        shown = user_input or self._data
+        schema = vol.Schema(
+            {
+                _req(CONF_PRIORITY, shown, ROOM_DEFAULTS): _select(PRIORITIES, "priority"),
+                vol.Optional(
+                    CONF_PRIORITY_SCHEDULE,
+                    description={"suggested_value": shown.get(CONF_PRIORITY_SCHEDULE) or ""},
+                ): _text(multiline=True),
+            }
+        )
+        errors: dict[str, str] = {}
+        placeholders = {"error": ""}
+        if user_input is not None:
+            try:
+                parsed = parse_priorities(user_input.get(CONF_PRIORITY_SCHEDULE))
+            except ScheduleError as err:
+                errors[CONF_PRIORITY_SCHEDULE] = "invalid_schedule"
+                placeholders["error"] = str(err)
+            else:
+                self._data[CONF_PRIORITY] = user_input[CONF_PRIORITY]
+                self._data[CONF_PRIORITY_SCHEDULE] = format_priorities(parsed)
+                return await self._after_devices()
+        return self.async_show_form(
+            step_id="priority",
+            data_schema=schema,
+            errors=errors,
+            description_placeholders=placeholders,
+        )
 
     async def async_step_second_heating(
         self, user_input: dict[str, Any] | None = None
