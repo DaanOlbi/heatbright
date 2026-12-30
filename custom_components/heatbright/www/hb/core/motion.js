@@ -19,7 +19,7 @@ export const MotionMixin = (Base) =>
     }
 
     /**
-     * After a drawing: a dial and the light of a room go from where they were to where they are now;
+     * After a drawing: a scale and the light of a room go from where they were to where they are now;
      * a chart shown for the first time draws itself from the left.
      */
     _afterDraw() {
@@ -33,9 +33,9 @@ export const MotionMixin = (Base) =>
         g.__drawn = true;
         const key = g.dataset.g;
         const was = this._gaugeWas[key];
-        const now = { len: Number(g.dataset.len), deg: Number(g.dataset.deg), cur: g.dataset.cur === "" ? null : Number(g.dataset.cur) };
+        const now = { pos: g.dataset.pos === "" ? null : Number(g.dataset.pos), cur: g.dataset.cur === "" ? null : Number(g.dataset.cur) };
         this._gaugeWas[key] = now;
-        if (!move || !was || (was.len === now.len && was.cur === now.cur)) continue;
+        if (!move || !was || (was.pos === now.pos && was.cur === now.cur)) continue;
         this._moveGauge(g, was, now);
       }
       this._lightWas ||= {};
@@ -97,17 +97,12 @@ export const MotionMixin = (Base) =>
       for (const room of Object.keys(this._chartSeen)) if (!charts.has(room)) delete this._chartSeen[room];
     }
 
-    /** A dial from the values it had to the ones it has: the arc, the ring and the number. */
+    /** A scale from the values it had to the ones it has: its fill, the mark of now and the number. */
     _moveGauge(g, was, now) {
       const opts = { duration: 650, easing: EASE };
-      const value = g.querySelector(".gvalue");
-      if (value && Number.isFinite(was.len) && Number.isFinite(now.len)) {
-        const gap = value.getAttribute("stroke-dasharray").split(" ")[1];
-        value.animate([{ strokeDasharray: `${was.len} ${gap}` }, { strokeDasharray: `${now.len} ${gap}` }], opts);
-      }
-      const ring = g.querySelector(".gnow");
-      if (ring && Number.isFinite(was.deg) && Number.isFinite(now.deg)) {
-        ring.animate([{ transform: `rotate(${was.deg}deg)` }, { transform: `rotate(${now.deg}deg)` }], opts);
+      if (was.pos !== null && now.pos !== null) {
+        g.querySelector(".gvalue")?.animate([{ width: `${was.pos}%` }, { width: `${now.pos}%` }], opts);
+        g.querySelector(".gnow")?.animate([{ left: `${was.pos}%` }, { left: `${now.pos}%` }], opts);
       }
       const num = g.querySelector(".gnum");
       if (!num || was.cur === null || now.cur === null || was.cur === now.cur) return;

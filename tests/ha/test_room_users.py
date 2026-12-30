@@ -193,6 +193,7 @@ async def test_not_offered_for_the_whole_house_zone(hass: HomeAssistant) -> None
         (entry.entry_id, SUBENTRY_ROOM),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": zone_id},
     )
+    result = await rooms.async_configure(result["flow_id"], {"next_step_id": "edit_all"})
     result = await _until(hass, result, rooms, stop={"sensors", "sensors_gt"})
     assert result["step_id"] == "sensors_gt"
     assert "room_users" not in _keys(result) and "occupancy_sensors" in _keys(result)
@@ -205,5 +206,6 @@ async def test_not_offered_for_the_whole_house_zone(hass: HomeAssistant) -> None
         (other.entry_id, SUBENTRY_ROOM),
         context={"source": SOURCE_RECONFIGURE, "subentry_id": room_id},
     )
+    result = await rooms.async_configure(result["flow_id"], {"next_step_id": "edit_all"})
     result = await _until(hass, result, rooms, stop={"sensors", "sensors_gt"})
     assert "room_users" in _keys(result)

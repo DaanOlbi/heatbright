@@ -488,6 +488,9 @@
       "display": {
         "title": "Visualizzazione nel pannello e nella scheda",
         "data": {
+          "look": "Look",
+          "look_mode": "Light or dark",
+          "look_accent": "Colour of the chosen buttons",
           "shown_modes": "Pulsanti di modalità mostrati",
           "show_people": "Persone",
           "show_house_values": "Valori della casa",
@@ -495,6 +498,9 @@
           "shown_buttons": "Pulsanti mostrati"
         },
         "data_description": {
+          "look": "For the panel and every card. HeatBright has its own colours and letters; with Home Assistant they follow the theme of your dashboards.",
+          "look_mode": "Automatic follows Home Assistant. Only for the look of HeatBright.",
+          "look_accent": "Only for the look of HeatBright. The text on it turns black or white by itself.",
           "shown_modes": "Auto è sempre mostrato, e anche la modalità attiva quando non è spuntata. L'entità della modalità mantiene tutte le modalità, per le automazioni.",
           "show_people": "Le foto delle persone accanto alla presenza.",
           "show_house_values": "Esterno, stagione, richiesta di calore e tempo di riscaldamento.",
@@ -975,6 +981,23 @@
             "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
             "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
+        },
+        "reconfigure": {
+          "title": "Riconfigura stanza",
+          "menu_options": {
+            "edit_basics": "Stanza",
+            "edit_devices": "Dispositivi",
+            "edit_emitter": "Heat output",
+            "edit_second_heating": "Second heating",
+            "edit_control": "Controllo acceso / spento",
+            "edit_priority": "Priority",
+            "edit_levels": "Livelli",
+            "edit_sensors": "Sensori",
+            "edit_windows": "Finestre e porte",
+            "edit_schedule": "Programma",
+            "edit_extras": "Extra",
+            "edit_all": "Everything, step by step"
+          }
         }
       },
       "abort": {
@@ -1454,6 +1477,19 @@
         "high": "High",
         "normal": "Normal",
         "low": "Low"
+      }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Home Assistant theme"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatic",
+        "light": "Light",
+        "dark": "Dark"
       }
     }
   },

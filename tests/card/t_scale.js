@@ -70,7 +70,7 @@ const openBig = (p, narrow, tab, group) =>
   );
 
 const inPanel = (p, fn, arg) => p.evaluate(([f, a]) => new Function("sr", "a", `return (${f})(sr, a)`)(panel.shadowRoot, a), [fn.toString(), arg]);
-const clean = (p) => p.evaluate(() => ["hb-panel-tab", "hb-panel-group", "hb-panel-room"].forEach((k) => localStorage.removeItem(k)));
+const clean = (p) => p.evaluate(() => ["hb-panel-tab", "hb-panel-group"].forEach((k) => localStorage.removeItem(k)));
 // Wider than the screen: the page scrolls sideways (a phone must never).
 const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 // The time a change of the states takes to draw the tab again (median of 5).
@@ -96,7 +96,7 @@ test("big house (24 rooms, 3 floors): every room once in every tab, by floor", a
   report("rooms tab, redraw", await redraw(p));
   const rooms = await inPanel(p, (sr) => ({
     groups: [...sr.querySelectorAll(".pside .gname")].map((n) => n.innerText),
-    rows: [...sr.querySelectorAll(".pside .block.room .name")].map((n) => n.innerText),
+    rows: [...sr.querySelectorAll(".pside .rt-head b")].map((n) => n.innerText),
   }));
   eq(rooms.groups.map((g) => g.toLowerCase()), ["ground floor", "first floor", "attic"], "floors in the order of their level");
   eq([...rooms.rows].sort(), names, "every room once");
@@ -132,7 +132,7 @@ test("big house by circuit: the rooms under their circuit", async (p) => {
   await openBig(p, false, "rooms", "circuit");
   const groups = await inPanel(p, (sr) => [...sr.querySelectorAll(".pside .gname")].length);
   eq(groups, 4, "four circuits");
-  const rows = await inPanel(p, (sr) => sr.querySelectorAll(".pside .block.room .name").length);
+  const rows = await inPanel(p, (sr) => sr.querySelectorAll(".pside .rt-head b").length);
   eq(rows, 24, "every room");
   await clean(p);
 });
@@ -167,7 +167,7 @@ test("several houses: each house with its rooms, in every tab", async (p) => {
   await openMany(p, SEVERAL, false, "rooms");
   const list = await inPanel(p, (sr) => ({
     houses: sr.querySelectorAll(".phouse .block.house").length,
-    list: [...sr.querySelectorAll(".pside .hname, .pside .block.room .name")].map((n) => n.innerText),
+    list: [...sr.querySelectorAll(".pside .hname, .pside .rt-head b")].map((n) => n.innerText),
   }));
   eq(list.houses, 3, "three houses on top");
   eq(list.list, ["Home", "Bedroom", "Living", "Cabin", "Bedroom", "Loft", "Flat", "Studio"], "rooms under their house");

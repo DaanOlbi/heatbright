@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.heatbright.const import SUBENTRY_ROOM
+from tests.ha.room_form import edit_room
 from tests.ha.test_forms_translated import NUMBER_LIMITS, _check, _house
 from tests.ha.test_ha_config_flow import _keys, _until
 from tests.ha.test_ha_setup import _setup, _tick
@@ -281,7 +282,7 @@ async def test_the_forms(hass: HomeAssistant) -> None:
 async def _reopen(hass: HomeAssistant, entry, sub) -> dict:
     """The room opened again, up to its sensors."""
     rooms = hass.config_entries.subentries
-    result = await entry.start_subentry_reconfigure_flow(hass, sub.subentry_id)
+    result = await edit_room(hass, entry, sub.subentry_id)
     result = await rooms.async_configure(result["flow_id"], {"name": "Study", "source": "switch"})
     result = await rooms.async_configure(result["flow_id"], {"switches": ["switch.study"]})
     return await _until(hass, result, rooms, stop={"sensors"})

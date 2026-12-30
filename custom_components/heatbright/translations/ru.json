@@ -409,6 +409,19 @@
         "normal": "Normal",
         "low": "Low"
       }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Home Assistant theme"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatic",
+        "light": "Light",
+        "dark": "Dark"
+      }
     }
   },
   "services": {
@@ -1147,6 +1160,23 @@
             "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
             "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
+        },
+        "reconfigure": {
+          "title": "Перенастроить комнату",
+          "menu_options": {
+            "edit_basics": "Комната",
+            "edit_devices": "Устройства",
+            "edit_emitter": "Heat output",
+            "edit_second_heating": "Second heating",
+            "edit_control": "Управление вкл / выкл",
+            "edit_priority": "Priority",
+            "edit_levels": "Уровни",
+            "edit_sensors": "Датчики",
+            "edit_windows": "Окна и двери",
+            "edit_schedule": "Расписание",
+            "edit_extras": "Дополнительно",
+            "edit_all": "Everything, step by step"
+          }
         }
       },
       "abort": {
@@ -1576,6 +1606,9 @@
       "display": {
         "title": "Отображение в панели и карточке",
         "data": {
+          "look": "Look",
+          "look_mode": "Light or dark",
+          "look_accent": "Colour of the chosen buttons",
           "shown_modes": "Показывать кнопки режимов",
           "show_people": "Люди",
           "show_house_values": "Значения дома",
@@ -1583,6 +1616,9 @@
           "shown_buttons": "Показывать кнопки"
         },
         "data_description": {
+          "look": "For the panel and every card. HeatBright has its own colours and letters; with Home Assistant they follow the theme of your dashboards.",
+          "look_mode": "Automatic follows Home Assistant. Only for the look of HeatBright.",
+          "look_accent": "Only for the look of HeatBright. The text on it turns black or white by itself.",
           "shown_modes": "«Авто» показывается всегда, как и активный режим, даже если он не отмечен. Сущность режима хранит все режимы для автоматизаций.",
           "show_people": "Фотографии людей рядом с присутствием.",
           "show_house_values": "Улица, сезон, запрос тепла и время нагрева.",

@@ -1,12 +1,12 @@
-// The dial of a room: temperature, target, arc.
+// The scale of a room: its temperature, its target with + and −, and a ruler from cold to warm.
 
 import { PRESET_COLORS } from "../core/constants.js";
 import { esc, num } from "../core/format.js";
 
-// The rules under which the room may not heat (or another device heats it): the arc
+// The rules under which the room may not heat (or another device heats it): the scale
 // goes grey and says why.
 const BLOCKED = new Set(["window_open", "other_heat", "pause", "mode_off", "summer", "out_of_season", "outdoor_cutoff"]);
-// Under these (and the frost protection) a + / − next to the dial would not apply: none.
+// Under these (and the frost protection) a + / − would not apply: none.
 const HELD = new Set([...BLOCKED, "frost_protection"]);
 // + / −: the step (in the unit of the house), the wait after the last press before the
 // value is sent, the hold before a press repeats and the pace of the repeat, and how
@@ -20,81 +20,73 @@ const NUDGE_SETTLE_MS = 15000;
 export const GaugeMixin = (Base) =>
   class extends Base {
     /**
-     * Arc of the room temperature: full at the maximum temperature, empty at the
-     * frost protection (the limits of the targets). The target is a line across it; "now"
-     * is an open ring at the end of the arc, in the colour of heat while the room heats.
-     * ``withTarget``: the target in words under the number (not on a small dial).
-     * ``stateObj``: the decision (its rule greys the arc while the room may not heat).
+     * What the ruler goes over: the levels of the room, its temperature and its target,
+     * with a degree of room on both sides, never outside the limits of the target.
+     */
+    _scaleOf(a, cur, tgt) {
+      const levels = Object.values(a.levels || {}).map(num).filter((v) => v !== null);
+      const f = String(a.temperature_unit || "").includes("F");
+      const pad = f ? 2 : 1;
+      const min = num(a.min_temperature) ?? (f ? 41 : 5);
+      const max = num(a.max_temperature) ?? (f ? 86 : 30);
+      const all = [...levels, cur, tgt].filter((v) => v !== null);
+      if (!all.length || !(max > min)) return [min, max > min ? max : min + 25];
+      // Without levels of its own (a Generic Thermostat): some degrees around what is known.
+      const wide = levels.length > 1 ? pad : pad * 4;
+      const lo = Math.max(Math.min(min, ...all), Math.floor(Math.min(...all) - wide));
+      const hi = Math.min(Math.max(max, ...all), Math.ceil(Math.max(...all) + wide));
+      return hi > lo ? [lo, hi] : [min, max];
+    }
+
+    /**
+     * The scale: filled up to the temperature, hatched up to the target (what is still to be
+     * warmed up), the target a line across it, "now" a diamond in the colour of heat while the
+     * room heats. ``withTarget``: big, with the target in words, + and −, and the levels.
+     * ``stateObj``: the decision (its rule greys the scale while the room may not heat).
      */
     _gauge(a, e, size, withTarget = true, stateObj = null) {
       const cur = num(a.current_temperature);
       // A value set with + / − and not applied yet: shown (pulsing) instead of the target.
       const nudged = withTarget ? this._nudgeValue(a) : null;
       const tgt = nudged ?? num(a.target_temperature);
-      let lo = num(a.min_temperature) ?? 5;
-      let hi = num(a.max_temperature) ?? 30;
-      if (!(hi > lo)) {
-        lo = 5;
-        hi = 30;
-      }
+      const [lo, hi] = this._scaleOf(a, cur, tgt);
       const rule = stateObj?.state;
       const blocked = BLOCKED.has(rule);
-      // Close to the target (0.3 °C, 0.5 °F) the arc ends exactly at the target line,
-      // so a room on its target does not look a hair short or past it.
-      const near = String(a.temperature_unit || "").includes("F") ? 0.5 : 0.3;
-      const set = num(a.target_temperature);
-      const shown = cur !== null && set !== null && Math.abs(cur - set) <= near ? set : cur;
-      const frac = (t) => Math.min(1, Math.max(0, (t - lo) / (hi - lo)));
-      const f = shown === null ? 0 : frac(shown);
-      const sw = size >= 120 ? 10 : size >= 80 ? 6 : 5;
-      const r = size / 2 - sw / 2 - 1;
-      const c = 2 * Math.PI * r;
-      const arc = c * 0.75;
-      const mid = size / 2;
-      const deg = (t) => 135 + 270 * frac(t);
-      // The round end of a line reaches half its width past its length: the value arc is
-      // drawn that much shorter, so it ends exactly at the temperature (the centre of the ring).
-      const ring = (cls, len) =>
-        `<circle cx="${mid}" cy="${mid}" r="${r.toFixed(2)}" class="${cls}" stroke-width="${sw}" stroke-dasharray="${len.toFixed(
-          1
-        )} ${c.toFixed(1)}" transform="rotate(135 ${mid} ${mid})"></circle>`;
-      // The target: a line across the arc, in the colour of its level (a manual value, or no
-      // level, in the colour of the text), with a cut of the card colour on each side (seen
-      // also over the arc of its own colour). Before a change (the optimal start) it is open:
-      // the level that comes is not the level of the time yet.
+      const at = (t) => Math.min(100, Math.max(0, ((t - lo) / (hi - lo)) * 100));
+      const pos = cur === null ? null : at(cur);
+      const hot = !!a.heating && !blocked;
+      let gap = "";
+      if (cur !== null && tgt !== null && tgt > cur && !blocked) {
+        gap = `<i class="ggap ${hot ? "hot" : ""}" style="left:${pos.toFixed(2)}%;width:${(at(tgt) - pos).toFixed(2)}%"></i>`;
+      }
+      // The target in the colour of its level (a manual value, or no level, in the colour of the
+      // text). Before a change (the optimal start) it is hollow: that level is not the one of now yet.
       let mark = "";
       if (tgt !== null) {
         const color = (!a.override && a.preset && PRESET_COLORS[a.preset]) || "var(--primary-text-color)";
-        const open = rule === "optimal_start";
-        const w = Math.max(2, sw * 0.3) * 1.45;
-        const cut = Math.max(1.5, sw * 0.15);
-        const ang = (deg(tgt) * Math.PI) / 180;
-        // From the inner edge of the arc to the outer one.
-        const end = (rad) => [(mid + rad * Math.cos(ang)).toFixed(1), (mid + rad * Math.sin(ang)).toFixed(1)];
-        const [x1, y1] = end(r - sw / 2);
-        const [x2, y2] = end(r + sw / 2);
-        const xy = `x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"`;
-        mark = `<g class="gtarget${open ? " next" : ""}"><title>${esc(`${this._t("target_tag")} ${this._temp(tgt)}`)}</title><line ${xy} class="gcut" stroke-width="${(
-          w +
-          2 * cut
-        ).toFixed(1)}"></line><line ${xy} style="stroke:${color}" stroke-width="${w.toFixed(1)}"></line>${
-          open ? `<line ${xy} class="gcut" stroke-width="${(w / 3).toFixed(1)}"></line>` : ""
-        }</g>`;
+        mark = `<i class="gtarget${rule === "optimal_start" ? " next" : ""}" style="left:${at(tgt).toFixed(2)}%;--tc:${color}" title="${esc(
+          `${this._t("target_tag")} ${this._temp(tgt)}`
+        )}"></i>`;
       }
-      // Now: an open ring, turned to its place (so it can turn to a new one). While the room
-      // heats it is in the colour of heat, with a halo on a big dial (too small on a tile).
-      const rr = Math.max(4, sw * 0.75);
-      const hot = !!a.heating && !blocked;
-      const rw = Math.max(1.5, sw * 0.25).toFixed(1);
-      const at = `cx="${(mid + r).toFixed(2)}" cy="${mid}" r="${rr.toFixed(1)}"`;
       const now =
-        cur !== null
-          ? `<g class="gnow" style="transform-box:view-box;transform-origin:${mid}px ${mid}px;transform:rotate(${(135 + 270 * f).toFixed(
-              2
-            )}deg)">${hot && withTarget ? `<circle ${at} class="ghalo" stroke-width="${rw}"></circle>` : ""}<circle ${at} class="gring${
-              hot ? " hot" : ""
-            }" stroke-width="${rw}"></circle></g>`
-          : "";
+        pos === null
+          ? ""
+          : `<span class="gnow" style="left:${pos.toFixed(2)}%;top:0;bottom:0">${hot && withTarget ? `<i class="ghalo" style="position:absolute"></i>` : ""}<i
+              class="gring${hot ? " hot" : ""}" style="position:absolute"></i></span>`;
+      // The levels of the room under the ruler, and the figures at its ends.
+      const levels = !withTarget
+        ? ""
+        : Object.entries(a.levels || {})
+            .filter(([, v]) => num(v) !== null)
+            .map(
+              ([p, v]) => `<i class="glevel" style="left:${at(num(v)).toFixed(2)}%;--lc:${PRESET_COLORS[p] || "var(--ac-muted)"}" title="${esc(
+                `${this._presetName(a, p)} ${this._temp(num(v))}`
+              )}"></i>`
+            )
+            .join("");
+      const step = [1, 2, 5, 10, 20].find((x) => (hi - lo) / x <= 7) || 20;
+      const ticks = [];
+      if (withTarget) for (let t = Math.ceil(lo / step) * step; t <= hi; t += step) ticks.push(`<span class="gtick" style="left:${at(t).toFixed(2)}%">${t}°</span>`);
       // Warming or cooling over the last 30 minutes (the decision sensor; 0 = steady or not known).
       const trend = cur === null ? 0 : Number(a.temperature_trend) || 0;
       const trendWord = trend > 0 ? this._t("trend_up") : trend < 0 ? this._t("trend_down") : "";
@@ -108,26 +100,29 @@ export const GaugeMixin = (Base) =>
         "target_tag"
       )} ${this._temp(tgt)}${why ? `, ${why}` : ""}`;
       const link = e && e.room_temperature ? this._more(e.room_temperature) : "";
-      const len = Math.max(0.1, arc * f - sw / 2);
+      const figure = `<span class="gfig"><span class="gnum">${this._temp(cur)}</span>${arrow}</span>`;
+      const scale = `<span class="gscale" aria-hidden="true">${pos === null ? "" : `<i class="gvalue" style="width:${pos.toFixed(2)}%"></i>`}${gap}${levels}${mark}${now}${ticks.join("")}</span>`;
+      const cls = `${blocked ? "blocked" : ""}${nudged !== null ? " nudging" : ""}`;
+      const data = `data-g="${esc(`${a.room_id}-${size}`)}" data-pos="${pos === null ? "" : pos.toFixed(2)}" data-cur="${cur ?? ""}"`;
+      if (!withTarget) {
+        return `<span class="gauge ${cls}" style="width:${size}px;--gs:${size}px" role="img" aria-label="${esc(label)}" ${data}>${figure}${scale}</span>`;
+      }
       const sub = why
         ? `<span class="gsub why">${esc(why)}</span>`
         : `<span class="gsub ${e && e.target_temperature ? "link" : ""}" ${
             e && e.target_temperature ? this._more(e.target_temperature) : ""
-          }>${esc(this._t("target_tag"))} ${this._temp(tgt)}</span>`;
-      return `<span class="gauge ${link ? "link" : ""} ${blocked ? "blocked" : ""}${nudged !== null ? " nudging" : ""}" style="width:${size}px;height:${size}px;--gs:${size}px" ${link}
-          ${link ? "" : 'role="img"'} aria-label="${esc(label)}" data-g="${esc(`${a.room_id}-${size}`)}" data-len="${len.toFixed(
-            1
-          )}" data-deg="${(135 + 270 * f).toFixed(2)}" data-cur="${cur ?? ""}">
-          <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true">
-            ${ring("gtrack", arc)}${cur !== null ? ring("gvalue", len) : ""}${mark}${now}
-          </svg>
-          ${arrow}<span class="gcenter"><span class="gnum">${this._temp(cur)}</span>${withTarget ? sub : ""}</span>
-        </span>`;
+          }>${esc(this._t("target_tag"))} <b>${this._temp(tgt)}</b></span>`;
+      const [down, up] = this._nudgeHtml(a, stateObj);
+      return `<div class="gauge big ${cls}" style="--gs:${size}px" role="group" aria-label="${esc(label)}" ${data}>
+          <div class="gtop"><span class="gnowbox ${link ? "link" : ""}" ${link}><small>${esc(this._t("room_temp"))}</small>${figure}</span>
+            <span class="gset">${down}${sub}${up}</span></div>
+          ${scale}
+        </div>`;
     }
 
-    /** + and − next to the big dial: none when turned off, while a rule holds the room or without a target. */
+    /** − and + around the target: none when turned off, while a rule holds the room or without a target. */
     _nudgeHtml(a, stateObj) {
-      if (this._config?.show_target_buttons === false || HELD.has(stateObj?.state) || num(a.target_temperature) === null) return "";
+      if (this._config?.show_target_buttons === false || HELD.has(stateObj?.state) || num(a.target_temperature) === null) return ["", ""];
       const value = this._nudgeValue(a) ?? num(a.target_temperature);
       const lo = num(a.min_temperature);
       const hi = num(a.max_temperature);
@@ -135,10 +130,10 @@ export const GaugeMixin = (Base) =>
         `<button class="nudge ${dir}" data-action="nudge" data-dir="${dir}" data-room="${esc(a.room_id)}" aria-label="${esc(
           this._t(label)
         )}" title="${esc(this._t(label))}" ${off ? "disabled" : ""}>${this._icon(icon)}</button>`;
-      return (
-        btn("down", "minus", "nudge_down", lo !== null && value <= lo + 1e-6) +
-        btn("up", "plus", "nudge_up", hi !== null && value >= hi - 1e-6)
-      );
+      return [
+        btn("down", "minus", "nudge_down", lo !== null && value <= lo + 1e-6),
+        btn("up", "plus", "nudge_up", hi !== null && value >= hi - 1e-6),
+      ];
     }
 
     /**

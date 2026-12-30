@@ -488,6 +488,9 @@
       "display": {
         "title": "Display in the panel and the card",
         "data": {
+          "look": "Look",
+          "look_mode": "Light or dark",
+          "look_accent": "Colour of the chosen buttons",
           "shown_modes": "Mode buttons shown",
           "show_people": "People",
           "show_house_values": "Values of the house",
@@ -495,6 +498,9 @@
           "shown_buttons": "Buttons shown"
         },
         "data_description": {
+          "look": "For the panel and every card. HeatBright has its own colours and letters; with Home Assistant they follow the theme of your dashboards.",
+          "look_mode": "Automatic follows Home Assistant. Only for the look of HeatBright.",
+          "look_accent": "Only for the look of HeatBright. The text on it turns black or white by itself.",
           "shown_modes": "Auto is always shown, and so is the active mode even when it is unticked. The mode entity keeps every mode, for automations.",
           "show_people": "The pictures of the people next to the presence.",
           "show_house_values": "Outdoor, season, heat demand and heating time.",
@@ -975,6 +981,23 @@
             "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
             "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
+        },
+        "reconfigure": {
+          "title": "Reconfigure room",
+          "menu_options": {
+            "edit_basics": "Name, picture and kind of heating",
+            "edit_devices": "Devices",
+            "edit_emitter": "Heat output",
+            "edit_second_heating": "Second heating",
+            "edit_control": "Control",
+            "edit_priority": "Priority",
+            "edit_levels": "Levels",
+            "edit_sensors": "Sensors",
+            "edit_windows": "Windows and doors",
+            "edit_schedule": "Schedule",
+            "edit_extras": "Extras",
+            "edit_all": "Everything, step by step"
+          }
         }
       },
       "abort": {
@@ -1454,6 +1477,19 @@
         "high": "High",
         "normal": "Normal",
         "low": "Low"
+      }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Home Assistant theme"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatic",
+        "light": "Light",
+        "dark": "Dark"
       }
     }
   },

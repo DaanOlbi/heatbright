@@ -2,7 +2,9 @@
 
 Integratie voor Home Assistant die een huis kamer per kamer verwarmt en een ketel met aan/uit-contact zo weinig mogelijk laat starten. Gemaakt voor woningen met vloerverwarming, radiatoren of allebei.
 
-Gebouwd op [Smart Heating Control (SHC) 2.7.3](https://github.com/sandreialexandru/Smart-Heating-Control) van sandreialexandru (MIT-licentie). Schema's, aanwezigheid, ramen, meldingen, zelflerend kamermodel, kaart en paneel komen daaruit.
+Gebouwd op [Smart Heating Control (SHC) 2.7.3](https://github.com/sandreialexandru/Smart-Heating-Control) van sandreialexandru (MIT-licentie). Schema's, aanwezigheid, ramen, meldingen en het zelflerende kamermodel komen daaruit. De ketelregeling, de prioriteiten, het paneel, het configuratiescherm en de vormgeving zijn van HeatBright.
+
+![Het overzicht van HeatBright](docs/overzicht.png)
 
 ## Wat is er anders dan SHC
 
@@ -14,6 +16,8 @@ Gebouwd op [Smart Heating Control (SHC) 2.7.3](https://github.com/sandreialexand
 | Tweede verwarming in een kamer | niet | springt bij, of verwarmt eerst bij zacht weer |
 | Prioriteit per ruimte | niet | hoog, normaal of laag, met een eigen schema (nacht: slaapkamer, dag: leefruimte) |
 | Kring zonder kraan | niet bekend | telt mee als warmteafname |
+| Instellen | in de schermen van Home Assistant, stap na stap | op het paneel, per onderdeel |
+| Uitzicht | volgt het thema van Home Assistant | eigen stijl, licht en donker, met instelbare kleur |
 | Gas | niet | gas voor verwarming, ketelstarts en gas per graaddag, met en zonder slimme regeling |
 
 Vorst, een kamer die ver onder haar doel zit, een handmatige wijziging en een optimale start wachten nooit.
@@ -48,9 +52,27 @@ Terug: zet HeatBright in pauze, schakel het uit en schakel de vorige integratie 
 
 De entiteiten krijgen nieuwe namen. Pas eigen automatiseringen en kaarten aan (`custom:heatbright-card`).
 
+## Het paneel
+
+HeatBright staat in de zijbalk van Home Assistant, met vijf pagina's:
+
+| Pagina | Toont |
+|---|---|
+| Overzicht | het huis in één zin en een tegel per ruimte, met + en − voor het doel. Klik op een tegel voor de grafiek, het schema en de niveaus. |
+| Ketel | ketelstarts, gas en prioriteiten |
+| Planning | wat het schema vandaag en de komende zes dagen doet |
+| Inzichten | statistieken, geschiedenis en toestellen |
+| Instellingen | het huis, elke ruimte en elk scenario (alleen voor beheerders) |
+
+![De instellingen van een ruimte](docs/instellingen.png)
+
+**Instellingen** is opgedeeld in onderdelen. Je opent alleen wat je wilt wijzigen, de rest blijft zoals het was. Dezelfde instellingen staan ook onder Apparaten en diensten → HeatBright.
+
+De stijl kies je onder Instellingen → het huis → **Weergave**: de stijl van HeatBright of het thema van Home Assistant, licht of donker, en de kleur van de gekozen knoppen. Dit geldt ook voor de kaarten.
+
 ## Ketel instellen
 
-Huis → Instellingen → Warmtebron:
+Paneel → Instellingen → het huis → Warmtebron:
 
 - **Minimale warmtevraag voor een start**: het kleinste vermogen van de ketel in kW (staat in de handleiding). Dit zet de slimme ketelregeling aan. 0 = uit, dan gedraagt de ketel zich zoals bij SHC.
 - **Langste wachttijd op andere kamers**: standaard 60 minuten.
@@ -109,7 +131,7 @@ Een regel zonder naam geldt elke dag. `workday`, `weekend` en `mon` tot `sun` ge
 | Normaal | Zoals zonder prioriteiten. |
 | Laag | Warmt mee op als de ketel toch draait. Start hem pas zelf vanaf 1 °C onder het doel. |
 
-Wijken betekent: het doel ligt tijdelijk 0,5 °C lager en hoogstens 3 uur. Een kamer wijkt alleen als de andere kamers samen nog genoeg warmte opnemen voor de ketel. Vorstbeveiliging en een handmatige wijziging wijken nooit. De getallen hierboven zijn standaardwaarden: pas ze aan onder Huis → Instellingen → **Gewicht van de prioriteiten**. Bij de kamer zelf stel je in hoeveel zij wijkt (0 = nooit). Een prioriteit verandert het temperatuurschema niet. Een kamer die met optimale start vroeger begint te verwarmen, krijgt dan al de prioriteit van het moment waarop ze warm moet zijn.
+Wijken betekent: het doel ligt tijdelijk 0,5 °C lager en hoogstens 3 uur. Een kamer wijkt alleen als de andere kamers samen nog genoeg warmte opnemen voor de ketel. Vorstbeveiliging en een handmatige wijziging wijken nooit. De getallen hierboven zijn standaardwaarden: pas ze aan onder Instellingen → het huis → **Gewicht van de prioriteiten**. Bij de kamer zelf stel je in hoeveel zij wijkt (0 = nooit). Een prioriteit verandert het temperatuurschema niet. Een kamer die met optimale start vroeger begint te verwarmen, krijgt dan al de prioriteit van het moment waarop ze warm moet zijn.
 
 Gebruik voor een leefruimte met vloerverwarming 's nachts liever **normaal** dan **laag**: een vloer die 's nachts verder afkoelt, haalt dat overdag bij vriesweer moeilijk in.
 
@@ -161,3 +183,7 @@ De integratie schakelt alleen de warmtevraag. De eigen beveiligingen van de kete
 Dit toont de richting, niet wat een echt huis zal besparen. In deze simulatie daalt het aantal starts bij zacht weer en zijn de kamers warmer, maar het gasverbruik blijft gelijk.
 
 Met prioriteiten (slaapkamers 's nachts hoog, leefruimte overdag hoog, verder normaal) hadden de slaapkamers bij 7 °C ongeveer een vijfde minder kou en ging het van 8,0 naar 8,7 branderstarts per dag. Bij 0 °C maakte het bijna niets uit, want dan brandt de ketel bijna de hele dag voor alle kamers.
+
+## Licentie
+
+MIT, zie [LICENSE](LICENSE). Gebaseerd op Smart Heating Control van sandreialexandru (MIT). Het lettertype Inter valt onder de SIL Open Font License, zie `custom_components/heatbright/www/hb/fonts/LICENSE-Inter.txt`.

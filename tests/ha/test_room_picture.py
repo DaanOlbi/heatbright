@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.setup import async_setup_component
 
 from custom_components.heatbright.const import ROOM_PICTURES
+from tests.ha.room_form import edit_room
 from tests.ha.test_ha_setup import _setup
 
 
@@ -23,7 +24,7 @@ async def test_no_picture_by_default(hass: HomeAssistant, freezer: FrozenDateTim
     entry, value = await _picture(hass, freezer)
     assert value is None
     room = next(iter(entry.subentries.values()))
-    result = await entry.start_subentry_reconfigure_flow(hass, room.subentry_id)
+    result = await edit_room(hass, entry, room.subentry_id)
     assert result["step_id"] == "basics"
     field = next(k for k in result["data_schema"].schema if k == "room_picture")
     assert field.default() == "none"
@@ -69,7 +70,7 @@ async def test_only_a_small_image_that_browsers_show(
     entry, _ = await _picture(hass, freezer)
     room = next(iter(entry.subentries.values()))
     configure = hass.config_entries.subentries.async_configure
-    result = await entry.start_subentry_reconfigure_flow(hass, room.subentry_id)
+    result = await edit_room(hass, entry, room.subentry_id)
     result = await configure(
         result["flow_id"],
         {"name": "Bedroom", "source": room.data["source"], "room_picture": "media"},
@@ -107,7 +108,7 @@ async def test_a_picture_from_the_media(
     basics = {"name": "Bedroom", "source": room.data["source"]}
     configure = hass.config_entries.subentries.async_configure
 
-    result = await entry.start_subentry_reconfigure_flow(hass, room.subentry_id)
+    result = await edit_room(hass, entry, room.subentry_id)
     result = await configure(result["flow_id"], {**basics, "room_picture": "media"})
     assert result["step_id"] == "picture"
     field = next(iter(result["data_schema"].schema))
@@ -115,7 +116,7 @@ async def test_a_picture_from_the_media(
     result = await configure(result["flow_id"], {"room_picture_media": IMAGE})
     assert result["step_id"] == "devices"
 
-    result = await entry.start_subentry_reconfigure_flow(hass, room.subentry_id)
+    result = await edit_room(hass, entry, room.subentry_id)
     result = await configure(result["flow_id"], {**basics, "room_picture": "office"})
     assert result["step_id"] == "devices"
     assert await hass.config_entries.async_unload(entry.entry_id)

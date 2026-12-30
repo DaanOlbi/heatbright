@@ -25,6 +25,9 @@ async def test_everything_is_shown_by_default(
         "people": True,
         "values": True,
         "buttons": ["pause", "guests", "vacation", "reevaluate", "automatic"],
+        "look": "heatbright",
+        "look_mode": "auto",
+        "accent": [254, 214, 9],
     }
     assert await hass.config_entries.async_unload(entry.entry_id)
 
@@ -47,6 +50,9 @@ async def test_saved_from_the_options_without_a_reload(
             "show_people": False,
             "show_house_values": True,
             "shown_buttons": ["vacation"],
+            "look": "home_assistant",
+            "look_mode": "dark",
+            "look_accent": [10, 20, 30],
         },
     )
     assert result["type"] == "create_entry"
@@ -59,6 +65,9 @@ async def test_saved_from_the_options_without_a_reload(
         "people": False,
         "values": True,
         "buttons": ["vacation"],
+        "look": "home_assistant",
+        "look_mode": "dark",
+        "accent": [10, 20, 30],
     }
     mode = hass.states.get("select.home_mode")
     assert mode.attributes["options"] == ["auto", "away", "vacation", "off", "summer"]

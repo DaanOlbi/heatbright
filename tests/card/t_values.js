@@ -241,13 +241,17 @@ test("alerts: title, text and count in the open room; the room outlined by the m
   eq(outline, ["al-error", "", "al-warn"], "outlines (rooms by name: Bedroom, Kid, Office)");
 });
 
-test("arc: ends on the target line when the room is within 0.3° of it", async (p) => {
-  await mount(p, { collapsed: true }, { rooms: [{ id: "r1", name: "Bedroom", current: 20.8, target: 21 }, { id: "r2", name: "Office", current: 20.5, target: 21 }] });
-  const dash = await p.evaluate(() => [...card.shadowRoot.querySelectorAll(".gvalue")].map((c) => parseFloat(c.getAttribute("stroke-dasharray"))));
-  // 7–25° scale, r = 60/2 − 5/2 − 1 = 26.5, 270° of it = 124.9; the round end (2.5) taken off.
-  const arc = 2 * Math.PI * 26.5 * 0.75;
-  ok(Math.abs(dash[0] - (arc * (21 - 7) / 18 - 2.5)) < 0.2, "snapped " + dash[0]);
-  ok(Math.abs(dash[1] - (arc * (20.5 - 7) / 18 - 2.5)) < 0.2, "not snapped " + dash[1]);
+test("scale: filled up to the temperature, hatched up to the target, over the levels of the room", async (p) => {
+  await mount(p, { collapsed: true }, { rooms: [{ id: "r1", name: "Bedroom", current: 20, target: 21 }] });
+  const r = await p.evaluate(() => {
+    const g = card.shadowRoot.querySelector(".gauge"), at = (s, k) => parseFloat(g.querySelector(s).style[k]);
+    return { value: at(".gvalue", "width"), now: at(".gnow", "left"), gap: [at(".ggap", "left"), at(".ggap", "width")], target: at(".gtarget", "left") };
+  });
+  // The levels go from 16° to 22°, a degree more on both sides: 15 to 23°.
+  const pos = (t) => ((t - 15) / 8) * 100;
+  const near = (a, b) => Math.abs(a - b) < 0.1;
+  ok(near(r.value, pos(20)) && near(r.now, pos(20)) && near(r.target, pos(21)), JSON.stringify(r));
+  ok(near(r.gap[0], pos(20)) && near(r.gap[1], pos(21) - pos(20)), "what is still to be warmed: " + r.gap);
 });
 
 test("reason: the last room kept open for the heat source, with what it would be", async (p) => {
@@ -345,20 +349,18 @@ test("the card speaks German, Dutch, French, Italian, Spanish, Russian, Hungaria
   }
 });
 
-test("room buttons: Next is counted, no button alone on the last row", async (p) => {
-  // A manual change (Automatic), Next, the five sections and the lock: 8 buttons.
+test("room buttons: each row full, none cut, at any width", async (p) => {
   const until = new Date(Date.now() + 2 * H).toISOString();
-  const rows = async (room) => {
-    await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom", ...room }] });
-    return p.evaluate(() => {
-      const tops = [...card.shadowRoot.querySelectorAll(".sbtns .sbtn")].map((b) => Math.round(b.getBoundingClientRect().top));
-      const count = {};
-      for (const t of tops) count[t] = (count[t] || 0) + 1;
-      return Object.values(count);
-    });
-  };
   const override = { temperature: 23, until, origin: "card", preset: null, applied: true };
-  eq(await rows({ override }), [4, 3], "7 buttons: 4 + 3, the lock not alone");
-  eq(await rows({ override, attrs: { can_advance: true } }), [3, 3, 2], "8 buttons with Next: 3 + 3 + 2");
-  eq(await rows({ attrs: { can_advance: true } }), [4, 3], "Next counted: 7 buttons, 4 + 3");
+  for (const width of [340, 460, 700]) {
+    await p.evaluate((w) => { document.getElementById("host").style.maxWidth = `${w}px`; }, width);
+    await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom", override, attrs: { can_advance: true } }] });
+    const r = await p.evaluate(() => {
+      const box = card.shadowRoot.querySelector(".sbtns"), b = box.getBoundingClientRect(), ends = {};
+      const all = [...box.querySelectorAll(".sbtn")];
+      for (const x of all) { const c = x.getBoundingClientRect(); ends[Math.round(c.top)] = Math.max(ends[Math.round(c.top)] || 0, c.right); }
+      return { n: all.length, full: Object.values(ends).every((e) => Math.abs(e - b.right) < 1.5), cut: all.filter((x) => x.scrollWidth > x.clientWidth + 1).length };
+    });
+    eq(r, { n: 8, full: true, cut: 0 }, `${width}px`);
+  }
 });

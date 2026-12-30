@@ -9,6 +9,7 @@ from homeassistant.data_entry_flow import FlowResultType
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.heatbright.const import DOMAIN, SUBENTRY_ROOM
+from tests.ha.room_form import edit_room
 
 
 def _keys(result) -> set[str]:
@@ -349,7 +350,7 @@ async def test_room_subentry_flow(hass: HomeAssistant) -> None:
     assert subentry.data["preset_names"]["home"] == "Day"
     assert subentry.data["nearby_temp"] == 18
 
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     assert result["step_id"] == "basics"
     result = await flow.async_configure(
         result["flow_id"], {"name": "Master bedroom", "source": "switch"}
@@ -636,7 +637,7 @@ async def test_a_device_is_commanded_by_one_room_only(hass: HomeAssistant) -> No
     assert result["step_id"] == "control_on_off"
     # Reconfiguring the room itself keeps its relay.
     subentry = next(iter(entry.subentries.values()))
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     result = await flow.async_configure(result["flow_id"], {"name": "Bedroom", "source": "switch"})
     result = await flow.async_configure(result["flow_id"], {"switches": ["input_boolean.heater"]})
     assert result["step_id"] == "control_on_off"
@@ -974,7 +975,7 @@ async def test_generic_thermostat_room_has_no_temperature_sensors(hass: HomeAssi
     )
     rooms = hass.config_entries.subentries
     subentry = next(iter(entry.subentries.values()))
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     result = await rooms.async_configure(
         result["flow_id"], {"name": "Living", "source": "generic_thermostat"}
     )
@@ -1159,7 +1160,7 @@ async def test_occupancy_and_humidity_fields(hass: HomeAssistant) -> None:
     subentry = next(iter(entry.subentries.values()))
 
     async def to_sensors():
-        result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+        result = await edit_room(hass, entry, subentry.subentry_id)
         result = await rooms.async_configure(
             result["flow_id"], {"name": "Bedroom", "source": "switch"}
         )
@@ -1246,7 +1247,7 @@ async def test_outdoor_humidity_sensor_is_refused(hass: HomeAssistant) -> None:
     )
     rooms = hass.config_entries.subentries
     subentry = next(iter(entry.subentries.values()))
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     result = await rooms.async_configure(result["flow_id"], {"name": "Bedroom", "source": "switch"})
     result = await rooms.async_configure(result["flow_id"], {"switches": ["input_boolean.heater"]})
     result = await _until(hass, result, rooms, stop={"sensors"})
@@ -1303,7 +1304,7 @@ async def test_humidity_sensor_of_a_gateway_or_a_weather_service(hass: HomeAssis
     )
     rooms = hass.config_entries.subentries
     subentry = next(iter(entry.subentries.values()))
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     result = await rooms.async_configure(result["flow_id"], {"name": "Bedroom", "source": "switch"})
     result = await rooms.async_configure(result["flow_id"], {"switches": ["input_boolean.heater"]})
     result = await _until(hass, result, rooms, stop={"sensors"})
@@ -1627,7 +1628,7 @@ async def test_a_change_on_one_thermostat_only_with_several(hass: HomeAssistant)
     assert subentry.data["device_change"] == "room"
 
     # Reconfigured with one thermostat: not offered, and back to that thermostat only.
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     result = await flow.async_configure(result["flow_id"], {"name": "Living", "source": "climate"})
     assert result["step_id"] == "devices"
     result = await flow.async_configure(

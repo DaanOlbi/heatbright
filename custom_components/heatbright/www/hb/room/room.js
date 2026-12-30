@@ -189,16 +189,12 @@ export const RoomMixin = (Base) =>
               locked ? "lock-outline" : "lock-open-variant-outline"
             )}<span>${esc(this._t("lock_short"))}</span></button>`
           : "");
-      const count = defs.length + (lock ? 1 : 0) + (a.override ? 1 : 0) + (next ? 1 : 0);
       // The chart is not drawn here: it opens in a window (``_chartPopup``).
       const bodies = defs
         .filter(([k]) => open(k) && !k.startsWith("chart-"))
         .map(([, , , html]) => html())
         .join("");
-      // Up to 3 per row, 4 when 3 would leave one button alone on the last row
-      // (7: 4 + 3), and 4 as two rows of 2.
-      const cols = count <= 3 ? count : count === 4 ? 2 : count % 3 === 1 ? 4 : 3;
-      return { buttons: `<div class="sbtns c${cols}" style="--cols:${cols}">${buttons}</div>`, bodies };
+      return { buttons: `<div class="sbtns">${buttons}</div>`, bodies };
     }
 
     /**
@@ -317,11 +313,9 @@ export const RoomMixin = (Base) =>
           }
           ${badges.length ? `<div class="decision">${badges.join("")}</div>` : ""}
         </div>`;
-      // + / − beside the dial, when they apply (under it, in its own box).
-      const dial = this._gauge(a, e, 168, true, stateObj);
-      const nudge = this._nudgeHtml(a, stateObj);
+      // Now, the target with + and −, and the scale; under it why, and what comes next.
       const nudgeError = this._error[`nudge-${a.room_id}`];
-      const hero = `<div class="hero">${nudge ? `<div class="gwrap">${dial}${nudge}</div>` : dial}<div class="chips">${this._chipsHtml(
+      const hero = `<div class="hero">${this._gauge(a, e, 168, true, stateObj)}<div class="chips">${this._chipsHtml(
         a,
         e,
         stateObj,

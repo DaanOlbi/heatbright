@@ -129,12 +129,12 @@ test("a call that fails: the target goes back and the error shows under the dial
   ok(await p.evaluate(() => !card.shadowRoot.querySelector(".hero + .error")), "a new press clears it");
 });
 
-test("the buttons have a 44 px place to press and labels for screen readers", async (p) => {
+test("the buttons have a 48 px place to press and labels for screen readers", async (p) => {
   await mount(p, {}, { rooms: R });
   const b = await p.evaluate(() => [...card.shadowRoot.querySelectorAll('[data-action="nudge"]')].map((x) => {
     const r = x.getBoundingClientRect(); return [x.dataset.dir, Math.round(r.width), Math.round(r.height), x.getAttribute("aria-label")];
   }));
-  eq(b, [["down", 44, 44, "Lower the target"], ["up", 44, 44, "Raise the target"]], "size and labels");
+  eq(b, [["down", 48, 48, "Lower the target"], ["up", 48, 48, "Raise the target"]], "size and labels");
 });
 
 test("panel: the open room has + / − too", async (p) => {

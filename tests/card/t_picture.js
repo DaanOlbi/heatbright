@@ -161,7 +161,7 @@ test("picture: in the panel too, wide and on a phone", async (p) => {
     await p.setViewportSize({ width, height: 900 });
     await p.evaluate(([h, o]) => mountPanel(h, o), [room(16), { narrow: width < 800 }]);
     await p.waitForTimeout(250);
-    await p.evaluate(() => { if (!panel.shadowRoot.querySelector(".block.room.open")) panel.shadowRoot.querySelector('.pside [data-action="fold"]').click(); });
+    await p.evaluate(() => { if (!panel.shadowRoot.querySelector(".block.room.open")) panel.shadowRoot.querySelector('.pside .rt-open').click(); });
     await p.waitForTimeout(250);
     eq((await read(p))?.seen, true, `${width}px`);
   }

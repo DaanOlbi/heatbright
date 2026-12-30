@@ -411,7 +411,7 @@ test("HTML in names (room, person, level, profile from the calendar) is shown as
   ok(await p.evaluate(() => card.shadowRoot.querySelector("ha-card").innerText.includes('<img id="n1"')), "the room name shown as text");
 });
 
-test("four buttons in a row: no name breaks inside a word, at any width of the card", async (p) => {
+test("the buttons of a room: no name breaks inside a word, at any width of the card", async (p) => {
   const OV = { temperature: 23, until: new Date(Date.now() + 7200e3).toISOString(), origin: "card", preset: null, applied: true };
   for (const width of [340, 420, 470, 492, 520, 560, 640, 900]) {
     await p.setViewportSize({ width: width + 16, height: 900 });
@@ -420,7 +420,6 @@ test("four buttons in a row: no name breaks inside a word, at any width of the c
       const broken = await p.evaluate(() => {
         const out = [];
         const row = card.shadowRoot.querySelector(".sbtns");
-        if (!row.classList.contains("c4")) out.push("not four in a row");
         for (const span of row.querySelectorAll(".sbtn span")) {
           const text = span.firstChild;
           let i = 0;

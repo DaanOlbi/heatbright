@@ -14,7 +14,7 @@ const LANGS = (opt("--langs") || "en,ro,de,nl,fr,it,es,cs,pl,uk").split(",");
 const only = opt("--only");
 const DARK = { "--primary-background-color": "#111", "--card-background-color": "#1c1c1c", "--primary-text-color": "#e1e1e1", "--secondary-text-color": "#9b9b9b", "--divider-color": "#333" };
 const STUBS = `customElements.define("ha-icon", class extends HTMLElement {});`;
-const TABS = ["rooms", "week", "stats", "history", "devices"];
+const TABS = ["rooms", "week", "stats", "history", "devices", "heat"];
 const BAD = /\bundefined\b|\bNaN\b|Invalid Date|\[object|\bnull\b(?!\s*\))/;
 
 async function check(browser, srv, scene, v) {

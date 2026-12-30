@@ -488,6 +488,9 @@
       "display": {
         "title": "Visning i panelet og på kortet",
         "data": {
+          "look": "Look",
+          "look_mode": "Light or dark",
+          "look_accent": "Colour of the chosen buttons",
           "shown_modes": "Viste tilstandsknapper",
           "show_people": "Personer",
           "show_house_values": "Husets værdier",
@@ -495,6 +498,9 @@
           "shown_buttons": "Viste knapper"
         },
         "data_description": {
+          "look": "For the panel and every card. HeatBright has its own colours and letters; with Home Assistant they follow the theme of your dashboards.",
+          "look_mode": "Automatic follows Home Assistant. Only for the look of HeatBright.",
+          "look_accent": "Only for the look of HeatBright. The text on it turns black or white by itself.",
           "shown_modes": "Auto vises altid, og det gør den aktive tilstand også, selv når den ikke er markeret. Tilstandsentiteten beholder alle tilstande til automatiseringer.",
           "show_people": "Billederne af personerne ved siden af tilstedeværelsen.",
           "show_house_values": "Udendørs, sæson, varmebehov og varmetid.",
@@ -975,6 +981,23 @@
             "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
             "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
+        },
+        "reconfigure": {
+          "title": "Konfigurer rum igen",
+          "menu_options": {
+            "edit_basics": "Rum",
+            "edit_devices": "Enheder",
+            "edit_emitter": "Heat output",
+            "edit_second_heating": "Second heating",
+            "edit_control": "Tænd/sluk-styring",
+            "edit_priority": "Priority",
+            "edit_levels": "Niveauer",
+            "edit_sensors": "Sensorer",
+            "edit_windows": "Vinduer og døre",
+            "edit_schedule": "Tidsplan",
+            "edit_extras": "Ekstra",
+            "edit_all": "Everything, step by step"
+          }
         }
       },
       "abort": {
@@ -1454,6 +1477,19 @@
         "high": "High",
         "normal": "Normal",
         "low": "Low"
+      }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Home Assistant theme"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatic",
+        "light": "Light",
+        "dark": "Dark"
       }
     }
   },

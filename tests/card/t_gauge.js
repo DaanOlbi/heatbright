@@ -1,16 +1,16 @@
-// The dial of a room (the target across the arc, the ring of now, hot while heating, a room
+// The scale of a room (the target across it, the ring of now, hot while heating, a room
 // that may not heat) and the motion after a drawing.
 const mount = async (p, config, hass) => { await p.evaluate(([c, h]) => mount(c, h), [config, hass]); await p.waitForTimeout(200); };
 const update = async (p, hass) => { await p.evaluate((h) => { card.hass = makeHass(h); }, hass); await p.waitForTimeout(50); };
 const target = (p, sel = ".hero .gauge") =>
   p.evaluate((s) => [...card.shadowRoot.querySelector(s).querySelectorAll(".gtarget")].map((g) => ({
     cls: g.getAttribute("class"),
-    color: g.querySelectorAll("line")[1].style.stroke,
-    shown: getComputedStyle(g.querySelectorAll("line")[1]).stroke,
-    title: g.querySelector("title")?.textContent || "",
+    color: g.style.getPropertyValue("--tc").trim(),
+    shown: getComputedStyle(g).getPropertyValue("--tc-shown") || (() => { const x = document.createElement("i"); x.style.color = "var(--tc)"; g.append(x); const c = getComputedStyle(x).color; x.remove(); return c; })(),
+    title: g.title,
   })), sel);
 
-test("arc: only the target across it, in the colour of its level, and the ring of now", async (p) => {
+test("scale: only the target across it, in the colour of its level, and the ring of now", async (p) => {
   // Fixture: the target home 21, six levels.
   await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom" }] });
   const t = await target(p);
@@ -27,19 +27,19 @@ test("theme: a --hb-level-* variable of the theme colours the level", async (p) 
   eq(await p.evaluate(() => getComputedStyle(card.shadowRoot.querySelector("ha-card") || card).getPropertyValue("--ac-hot").trim()), "rgb(4, 5, 6)", "heat from the theme");
 });
 
-test("arc: a manual target in the colour of the text", async (p) => {
+test("scale: a manual target in the colour of the text", async (p) => {
   const override = { temperature: 23, until: null, origin: "card", preset: null, applied: true };
   await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom", target: 23, override, state: "manual_override" }] });
   eq((await target(p))[0].color, "var(--primary-text-color)", "manual");
 });
 
-test("arc: a small dial has the target and the ring too", async (p) => {
+test("scale: a small scale has the target and the ring too", async (p) => {
   await mount(p, { collapsed: true }, { rooms: [{ id: "r1", name: "Bedroom" }] });
   eq((await target(p, ".gauge")).length, 1, "the target");
   ok(await p.evaluate(() => !!card.shadowRoot.querySelector(".gauge .gring")), "the ring");
 });
 
-test("arc: the ring in the colour of heat while the room heats, a halo only on the big dial", async (p) => {
+test("scale: the ring in the colour of heat while the room heats, a halo only on the big scale", async (p) => {
   const ring = (p) => p.evaluate(() => {
     const g = card.shadowRoot.querySelector(".gauge");
     return { hot: g.querySelector(".gring").classList.contains("hot"), halo: !!g.querySelector(".ghalo") };
@@ -49,12 +49,12 @@ test("arc: the ring in the colour of heat while the room heats, a halo only on t
   await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom", current: 19, heating: false, demand: false }] });
   eq(await ring(p), { hot: false, halo: false }, "not heating");
   await mount(p, { collapsed: true }, { rooms: [{ id: "r1", name: "Bedroom", current: 19, heating: true }] });
-  eq(await ring(p), { hot: true, halo: false }, "a small dial: no halo");
+  eq(await ring(p), { hot: true, halo: false }, "a small scale: no halo");
   await mount(p, {}, { rooms: [{ id: "r1", name: "Living", window: true, state: "window_open", reasonKey: "window_open", heating: true }] });
   eq(await ring(p), { hot: false, halo: false }, "a room that may not heat");
 });
 
-test("arc: grey with the reason while the room may not heat (a window open)", async (p) => {
+test("scale: grey with the reason while the room may not heat (a window open)", async (p) => {
   await mount(p, {}, { rooms: [{ id: "r1", name: "Living", window: true, state: "window_open", reasonKey: "window_open", demand: false, heating: false }] });
   const r = await p.evaluate(() => {
     const g = card.shadowRoot.querySelector(".hero .gauge");
@@ -67,7 +67,7 @@ test("arc: grey with the reason while the room may not heat (a window open)", as
   ok(await p.evaluate(() => !card.shadowRoot.querySelector(".hero .gauge.blocked .gsub.why")), "a room that heats: the target");
 });
 
-test("arc: before a change (the optimal start) the target line of the coming level is open", async (p) => {
+test("scale: before a change (the optimal start) the target line of the coming level is open", async (p) => {
   await mount(p, {}, { rooms: [{ id: "r1", name: "Bedroom", state: "optimal_start", preset: "comfort", target: 22, current: 19 }] });
   const t = (await target(p))[0];
   ok(t.cls.includes("next"), t.cls);

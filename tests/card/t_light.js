@@ -179,7 +179,7 @@ test("light: in the panel too, wide and on a phone, only when the house shows it
     for (const on of [true, false]) {
       await p.evaluate(([h, o]) => mountPanel(h, o), [{ ...room(17), ...(on ? { display: DISPLAY } : {}) }, { narrow: width < 800 }]);
       await p.waitForTimeout(250);
-      await p.evaluate(() => { if (!panel.shadowRoot.querySelector(".block.room.open")) panel.shadowRoot.querySelector('.pside [data-action="fold"]').click(); });
+      await p.evaluate(() => { if (!panel.shadowRoot.querySelector(".block.room.open")) panel.shadowRoot.querySelector('.pside .rt-open').click(); });
       await p.waitForTimeout(250);
       eq(await lights(), on ? [true] : [], `${width}px, ${on ? "on" : "off"}`);
     }

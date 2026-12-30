@@ -1,5 +1,6 @@
 // The element that shows houses and rooms (the card, the panel): its state, listeners, updates and drawing by blocks.
 import { FAILED_RETRY_MS } from "./constants.js";
+import { applyLook } from "./theme.js";
 
 export const HostMixin = (Base) =>
   class extends Base {
@@ -93,7 +94,9 @@ export const HostMixin = (Base) =>
       this._hass = hass;
       this._housesMemo = null; // computed once per update
       // The scheme of the card background when known (a dark theme may not set darkMode).
-      this.style.colorScheme = this._scheme || (hass?.themes?.darkMode ? "dark" : "light");
+      // In the own look the colours are ours, so the scheme is too.
+      const look = applyLook(this, this._lookOf(), hass);
+      this.style.colorScheme = (!look.own && this._scheme) || (look.dark ? "dark" : "light");
       if (this._editing || this._pan) return;
       const active = this.shadowRoot.activeElement;
       if (active && ["INPUT", "SELECT"].includes(active.tagName)) return;
@@ -112,6 +115,12 @@ export const HostMixin = (Base) =>
         this._lastKey = key;
         this._render(true);
       }
+    }
+
+    /** The look chosen in the first house shown (its options, Display). */
+    _lookOf() {
+      const house = this._config ? this._houses()[0] : null;
+      return this._state(house?.entities?.presence)?.attributes?.display;
     }
 
     /** Add a style sheet to the shadow root (adopted where the browser can). */

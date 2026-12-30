@@ -488,6 +488,9 @@
       "display": {
         "title": "Weergave in het paneel en de kaart",
         "data": {
+          "look": "Stijl",
+          "look_mode": "Licht of donker",
+          "look_accent": "Kleur van de gekozen knoppen",
           "shown_modes": "Getoonde modusknoppen",
           "show_people": "Personen",
           "show_house_values": "Waarden van het huis",
@@ -495,6 +498,9 @@
           "shown_buttons": "Getoonde knoppen"
         },
         "data_description": {
+          "look": "Voor het paneel en alle kaarten. HeatBright heeft eigen kleuren en een eigen lettertype; met Home Assistant volgen ze het thema van je dashboards.",
+          "look_mode": "Automatisch volgt Home Assistant. Alleen voor de stijl van HeatBright.",
+          "look_accent": "Alleen voor de stijl van HeatBright. De tekst erop wordt vanzelf zwart of wit.",
           "shown_modes": "Auto wordt altijd getoond, net als de actieve modus, ook als die niet aangevinkt is. De modus-entiteit houdt alle modi, voor automatiseringen.",
           "show_people": "De foto's van de personen naast de aanwezigheid.",
           "show_house_values": "Buiten, seizoen, warmtevraag en verwarmingstijd.",
@@ -975,6 +981,23 @@
             "priority_schedule": "Uren met hoog, normaal of laag. Slaapkamer: `22:00 hoog, 07:00 normaal`. Leefruimte: `07:00 hoog, 22:00 normaal`. Voor andere dagen zet je er een regel bij, bv. `weekend: 23:00 hoog, 09:00 normaal` (workday, weekend, mon … sun). Makkelijker aan te passen in de prioriteitenkaart.",
             "room_priority_yield": "Hoeveel lager het doel van deze kamer ligt zolang een kamer met een hogere prioriteit te koud is. Leeg = zoals ingesteld voor het huis. 0 = deze kamer wijkt nooit."
           }
+        },
+        "reconfigure": {
+          "title": "Kamer opnieuw configureren",
+          "menu_options": {
+            "edit_basics": "Naam, afbeelding en soort verwarming",
+            "edit_devices": "Apparaten",
+            "edit_emitter": "Warmteafgifte",
+            "edit_second_heating": "Tweede verwarming",
+            "edit_control": "Regeling",
+            "edit_priority": "Prioriteit",
+            "edit_levels": "Niveaus",
+            "edit_sensors": "Sensoren",
+            "edit_windows": "Ramen en deuren",
+            "edit_schedule": "Schema",
+            "edit_extras": "Extra's",
+            "edit_all": "Alles, stap voor stap"
+          }
         }
       },
       "abort": {
@@ -1454,6 +1477,19 @@
         "high": "Hoog",
         "normal": "Normaal",
         "low": "Laag"
+      }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Thema van Home Assistant"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatisch",
+        "light": "Licht",
+        "dark": "Donker"
       }
     }
   },

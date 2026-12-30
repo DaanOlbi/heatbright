@@ -33,6 +33,9 @@ from .const import (
     CONF_CALENDAR,
     CONF_DEGREE_DAY_BASE,
     CONF_GAS_SENSOR,
+    CONF_LOOK,
+    CONF_LOOK_ACCENT,
+    CONF_LOOK_MODE,
     CONF_OUTDOOR_SENSOR,
     CONF_OVERRIDE_SCOPE,
     CONF_PERSONS,
@@ -498,6 +501,9 @@ class House(HousePresence, HouseCalendar, HouseWeather, HouseSource, HouseAlerts
             "people": bool(opts[CONF_SHOW_PEOPLE]),
             "values": bool(opts[CONF_SHOW_HOUSE_VALUES]),
             "buttons": [b for b in HOUSE_BUTTONS if b in opts[CONF_SHOWN_BUTTONS]],
+            "look": opts[CONF_LOOK],
+            "look_mode": opts[CONF_LOOK_MODE],
+            "accent": list(opts[CONF_LOOK_ACCENT]),
             # Only while it is on: without the key the rooms have no light.
             **({"room_light": True} if opts[CONF_SHOW_ROOM_LIGHT] else {}),
         }

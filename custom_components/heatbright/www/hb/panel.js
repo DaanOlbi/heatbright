@@ -1,368 +1,43 @@
 /*
  * HeatBright panel: the whole house on its own page in the sidebar.
  *
- * The house on top, the rooms on the side, the chosen room in the middle. On a
- * phone the rooms are a list; a room opens on the whole screen, with Back.
- * It extends the same base as the card (HbBase): every part of the house and
- * the rooms is the card's own code, only the layout is the panel's.
- * The chosen room is kept in the address (#room) and in the browser.
- * More tabs: the schedule of the week (every room on one day), the statistics
- * (heating time and temperatures by day, week, month), the devices of every
- * room (the unavailable ones first, with their battery) and the history (the alerts on now, the decisions of the rooms, the alerts with
- * their start and end).
+ * A menu (a column, on a phone a bar at the bottom) with five pages: the overview (the
+ * house in one sentence and a tile per room; a room opens on its own page), the boiler
+ * (with gas and priorities: the small cards), the schedule of the week, the insights
+ * (statistics, history, devices) and the settings (settings.js).
+ * It extends the same base as the card (HbBase): the parts of a room and the insights are
+ * the card's own code. What is shown is kept in the address (#room, #page).
  */
 
+import { registerSmallCards } from "./cards/register.js";
 import { HbBase } from "./core/base.js";
 import { DEFAULTS, PRESET_COLORS } from "./core/constants.js";
 import { esc, num } from "./core/format.js";
 import { STYLE } from "./core/style.js";
+import { SettingsMixin } from "./panel/settings.js";
+import { PANEL_STYLE } from "./panel/style.js";
+import { panelText } from "./panel/texts.js";
 
-const STORE = "hb-panel-room";
-const TAB_STORE = "hb-panel-tab";
 // How the rooms are grouped (none, by floor, by circuit), kept in the browser.
 const GROUP_STORE = "hb-panel-group";
-const TABS = ["rooms", "week", "stats", "history", "devices"];
-// On a phone each tab has its icon above its name (on up to two lines).
-const TAB_ICONS = { rooms: "home-thermometer-outline", week: "calendar-week", stats: "chart-bar", history: "history", devices: "devices" };
+const TAB_STORE = "hb-panel-tab";
+const TABS = ["rooms", "heat", "week", "stats", "history", "devices", "settings"];
+const INSIGHTS = ["stats", "history", "devices"];
+// The menu: each page with its icon; the insights are three pages behind one button.
+const NAV = [
+  ["rooms", "view-grid-outline"],
+  ["heat", "fire"],
+  ["week", "calendar-week"],
+  ["insight", "chart-line"],
+  ["settings", "tune-variant"],
+];
 // The name of the integration, the title when there are several houses.
 const NAME = "HeatBright";
+// The mark: a radiator with the sun over it.
+const MARK = `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="4" fill="var(--y)"/><path fill="var(--on-y)" d="M10 17a10 10 0 0 1 20 0Zm0 3h4v12h-4Zm8 0h4v12h-4Zm8 0h4v12h-4Z"/></svg>`;
+// The small cards on the page of the boiler, by column.
+const HEAT_CARDS = [["boiler"], ["gas"], ["priority"]];
 
-const PANEL_STYLE = `
-  :host { display: block; min-height: 100%; background: var(--primary-background-color); }
-  .ptop { position: sticky; top: 0; z-index: 2; height: 56px; box-sizing: border-box; display: flex; align-items: center; gap: 4px;
-    padding: 0 8px; background: var(--app-header-background-color, var(--primary-color));
-    color: var(--app-header-text-color, var(--text-primary-color, #fff)); }
-  .ptop h1 { margin: 0 0 0 8px; font-size: 20px; font-weight: 400; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ptop button { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-  .ptop button:hover { background: color-mix(in srgb, currentColor 12%, transparent); }
-  .ptop button[hidden] { display: none; }
-  .pbody { box-sizing: border-box; max-width: 1600px; margin: 0 auto; padding: 16px; display: grid; gap: 16px;
-    grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); grid-template-areas: "house house" "side main"; align-items: start; }
-  .phouse { grid-area: house; margin-bottom: -8px; }
-  .pside { grid-area: side; position: sticky; top: 72px; max-height: calc(100vh - 88px); overflow: auto; }
-  .pmain { grid-area: main; min-width: 0; }
-  .pside .hname { margin: 4px 4px 0; font-size: 0.85em; color: var(--ac-muted); font-weight: 600; }
-  /* A row is lit whole on hover (not only the button inside it), the chosen one tinted. */
-  .pside .block.room.folded { cursor: pointer; }
-  .pside .frow:hover { background: none; }
-  .pside .block.room.folded:hover { background: var(--ac-surface-2); }
-  /* The chosen room: a soft glow of the accent, always the same colour (not the level's, which an alert outline
-     could look like), so that an alert stays the one that stands out. */
-  .pside .block.room.folded.chosen { background: var(--ac-surface-2);
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--ac-accent) 55%, transparent), 0 0 12px 1px color-mix(in srgb, var(--ac-accent) 35%, transparent); }
-  .pside .block.room.folded.chosen:hover { background: color-mix(in srgb, var(--ac-accent) 24%, transparent); }
-  :host([narrow]) .pbody { padding: 8px; gap: 8px; grid-template-columns: minmax(0, 1fr); grid-template-areas: "house" "side" "main"; }
-  :host([narrow]) .pside { position: static; max-height: none; overflow: visible; }
-  /* !important: a card element may set its own display. */
-  .pbody > [hidden], :host([narrow][room]) .phouse, :host([narrow][room]) .pside { display: none !important; }
-  :host([narrow]:not([room])) .pmain { display: none !important; }
-  /* The tabs: rooms, statistics, history. */
-  .ptabs { box-sizing: border-box; max-width: 1600px; margin: 0 auto; padding: 16px 16px 0; display: flex; justify-content: center;
-    flex-wrap: wrap; gap: 8px; }
-  .ptabs .segmented { flex: 0 1 720px; }
-  /* The tabs and the grouping, laid out by the bar of the tabs. */
-  .ptabrow { display: contents; }
-  .pgroup { height: 40px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--ac-line); background: var(--ac-surface-2);
-    color: var(--primary-text-color); font: inherit; font-size: 0.9em; }
-  .gname { font-size: 0.8em; text-transform: uppercase; letter-spacing: 0.04em; }
-  .pw-group, .pd-group { grid-column: 1 / -1; margin-top: 8px; font-size: 0.8em; font-weight: 600; color: var(--ac-muted);
-    text-transform: uppercase; letter-spacing: 0.04em; }
-  /* The name of a house when there are several (two of their rooms can share a name). */
-  .pw-group.ps-house, .pd-group.pd-house { margin-top: 14px; font-size: 1em; text-transform: none; letter-spacing: 0; color: var(--primary-text-color); }
-  .pw-group.ps-house:first-child, .pd-group.pd-house:first-child { margin-top: 0; }
-  :host([narrow]) .ptabs { padding: 8px 8px 0; }
-  :host([narrow]) .pgroup { flex: 1 1 100%; }
-  :host([narrow][room][tab="rooms"]) .ptabs { display: none; }
-  .pextra { grid-column: 1 / -1; }
-  :host(:not([tab="rooms"])) .phouse, :host(:not([tab="rooms"])) .pside, :host(:not([tab="rooms"])) .pmain,
-  :host([tab="rooms"]) .pextra { display: none !important; }
-  .ps-stats .segmented, .ph-filters .segmented { max-width: 420px; }
-  .ps-title { margin: 8px 0 0; font-size: 0.95em; font-weight: 600; }
-  .ps-pres { display: flex; flex-direction: column; }
-  .ps-pre { display: grid; grid-template-columns: minmax(70px, 160px) 1fr; gap: 10px; padding: 6px 0;
-    border-bottom: 1px solid color-mix(in srgb, var(--primary-text-color) 6%, transparent); }
-  .ps-pre:last-child { border-bottom: none; }
-  :host([narrow]) .ps-pre { grid-template-columns: 1fr; gap: 2px; }
-  .ps-house { margin: 12px 0 0; font-size: 1.1em; }
-  /* The columns touch (their room is padding), so the centre of column i is at (i + ½) / n of the width:
-     the line of the outdoor temperature is drawn over them in those units. */
-  .ps-cols { height: 190px; overflow-x: auto; }
-  .ps-inner { position: relative; display: flex; min-width: 100%; height: 100%; }
-  .ps-col { flex: 1 0 40px; box-sizing: border-box; padding: 0 3px; display: flex; flex-direction: column; align-items: center;
-    gap: 4px; min-width: 0; }
-  .ps-col .ps-val, .ps-col .ps-lab { height: 14px; line-height: 14px; }
-  .ps-col .ps-out { height: 13px; line-height: 13px; min-height: 0; }
-  svg.ps-line { position: absolute; left: 0; right: 0; top: 18px; bottom: 18px; width: 100%; height: calc(100% - 36px);
-    overflow: visible; pointer-events: none; }
-  svg.ps-line .ps-hit { fill: transparent; stroke: none; pointer-events: all; cursor: pointer; }
-  svg.ps-line circle.on { fill: var(--primary-text-color); }
-  /* The mean, lowest and highest of a point tapped, next to it. */
-  .ps-tip { position: absolute; top: calc(18px + (100% - 36px) * var(--y)); transform: translate(10px, -50%); z-index: 1;
-    display: flex; flex-direction: column; padding: 4px 8px; border-radius: 8px; font-size: 0.8em; white-space: nowrap;
-    background: var(--ha-card-background, var(--card-background-color, #fff)); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-    pointer-events: none; }
-  .ps-tip.right { transform: translate(calc(-100% - 10px), -50%); }
-  .ps-tip small { color: var(--ac-muted); }
-  :host([narrow]) .ps-tip { top: calc((100% - 18px) * var(--y)); }
-  svg.ps-line.under { bottom: 35px; height: calc(100% - 53px); }
-  svg.ps-line line { stroke: var(--ac-out); stroke-width: 2; stroke-linecap: round; }
-  svg.ps-line text { fill: var(--ac-out); font-size: 11px; font-weight: 600; paint-order: stroke;
-    stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 3px; }
-  svg.ps-line circle { fill: var(--ac-out); stroke: var(--ha-card-background, var(--card-background-color, #fff)); stroke-width: 1.5; }
-  .ps-legend { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 0.85em; font-weight: 400;
-    color: var(--ac-muted); }
-  .ps-legend i { width: 16px; height: 2px; border-radius: 1px; background: var(--ac-out); }
-  .ps-area { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-  .ps-bar { width: 100%; max-width: 40px; background: var(--c); border-radius: 6px 6px 2px 2px; }
-  .ps-val, .ps-lab { font-size: 0.72em; color: var(--ac-muted); white-space: nowrap; }
-  button.ps-col { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; }
-  button.ps-col:hover .ps-bar { filter: brightness(1.1); }
-  .ps-col.dim .ps-bar { opacity: 0.35; }
-  .ps-col.picked .ps-lab, .ps-col.picked .ps-val { color: var(--primary-text-color); font-weight: 600; }
-  .ps-detail { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 10px;
-    background: var(--ac-active-bg); box-shadow: inset 0 0 0 1px var(--ac-active-line); }
-  .ps-detail > span { flex: 1; min-width: 0; }
-  .ps-unpick { width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-  .ps-unpick:hover { background: var(--ac-surface-2); }
-  /* One grid for all the rooms, so their bars and values line up. */
-  .ps-rows { display: grid; grid-template-columns: minmax(70px, 160px) minmax(40px, 1fr) auto auto 3em; gap: 8px 10px; }
-  .ps-row { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-  .ps-temp { font-size: 0.85em; color: var(--ac-muted); white-space: nowrap; text-align: right; }
-  .ps-out { font-size: 0.68em; color: var(--ac-out); white-space: nowrap; min-height: 1.2em; }
-  .ps-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .ps-track { height: 10px; border-radius: 5px; background: var(--ac-surface-2); overflow: hidden; }
-  .ps-fill { display: block; height: 100%; background: var(--c); border-radius: 5px; }
-  .ps-h, .ps-pct { font-size: 0.9em; text-align: right; white-space: nowrap; }
-  /* What HeatBright did: a row per rule, its icon in its colour. */
-  .ps-rules { display: grid; grid-template-columns: auto minmax(70px, 160px) minmax(40px, 1fr) auto; gap: 8px 10px; }
-  .ps-rule { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-  .ps-rule ha-icon { --mdc-icon-size: 18px; color: var(--c); }
-  /* A period against the one before, for the same cold (less heating in green). */
-  .ps-weather { margin: 4px 0 0; font-size: 0.9em; }
-  .ps-weather.less { color: color-mix(in srgb, var(--ac-ok) 75%, var(--primary-text-color)); }
-  .ps-pct { color: var(--ac-muted); }
-  /* On a phone: narrower bars without their values (the title of a bar has it), a room on two lines. */
-  :host([narrow]) .ps-col { flex-basis: 19px; padding: 0 1.5px; }
-  :host([narrow]) svg.ps-line, :host([narrow]) svg.ps-line.under { top: 0; bottom: 18px; height: calc(100% - 18px); }
-  :host([narrow]) .ps-val { display: none; }
-  :host([narrow]) .ps-rows { grid-template-columns: minmax(0, 1fr) auto 3em; column-gap: 8px; }
-  :host([narrow]) .ps-temp { grid-column: 1 / -1; grid-row: 3; text-align: left; margin-top: -2px; }
-  :host([narrow]) .ps-row { row-gap: 4px; }
-  :host([narrow]) .ps-out { display: none; }
-  :host([narrow]) .ps-track { grid-column: 1 / -1; grid-row: 2; }
-  .ph-filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .ph-filters .segmented { flex: 1 1 260px; }
-  .ph-day { margin: 12px 0 0; font-size: 0.9em; font-weight: 600; color: var(--ac-muted); }
-  .ph-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-  .ph-list li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--ac-line); }
-  .ph-list li:last-child { border-bottom: 0; }
-  .ph-time { flex: none; min-width: 3.2em; color: var(--ac-muted); padding-top: 2px; }
-  .ph-ico { flex: none; display: inline-flex; color: var(--ac-muted); }
-  .ph-ico.warn { color: var(--ac-warn); }
-  .ph-ico.error { color: var(--ac-err); }
-  .ph-text { flex: 1; min-width: 0; }
-  /* The week: every room on one day, its bar on a shared time line. */
-  .pw-days .seg { position: relative; }
-  /* On a phone the weekday over the day of the month, so both fit. */
-  :host([narrow]) .pw-days .seg { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; height: auto; min-height: 44px; }
-  :host([narrow]) .pw-wd { font-size: 0.85em; }
-  :host([narrow]) .pw-dn { font-weight: 600; }
-  .pw-today { position: absolute; left: 50%; bottom: 3px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
-  .pw-rows { display: grid; grid-template-columns: minmax(70px, 180px) minmax(0, 1fr) minmax(0, 8em) 40px; gap: 4px 12px; margin-top: 8px; }
-  .pw-ticks, .pw-row, .pw-main { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-  .pw-main { grid-column: 1 / 4; }
-  .pw-ticks .bar-ticks { margin: 0; }
-  /* Each hour where it falls on that day (23 or 25 hours at a change of the clock). */
-  .pw-tickline { position: relative; display: block; height: 1.3em; }
-  .pw-tickline > span { position: absolute; top: 0; transform: translateX(-50%); }
-  .pw-tickline > span:first-child { transform: none; }
-  .pw-tickline > span:last-child { transform: translateX(-100%); }
-  button.pw-main { border: 0; background: none; font: inherit; color: inherit; text-align: left; padding: 8px 6px; margin: 0 -6px;
-    border-radius: 10px; cursor: pointer; }
-  button.pw-main:hover { background: var(--ac-surface-2); }
-  div.pw-row > .pw-name { padding: 8px 0; }
-  .pw-copy { width: 40px; height: 40px; border: 0; border-radius: 50%; background: none; color: var(--ac-muted); cursor: pointer;
-    display: inline-flex; align-items: center; justify-content: center; padding: 0; }
-  .pw-copy:hover { background: var(--ac-surface-2); color: var(--primary-text-color); }
-  .pw-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
-  .pw-bar.sbar.ro { height: 22px; border-radius: 6px; }
-  .pw-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--primary-text-color); border-radius: 1px; }
-  .pw-gap { height: 22px; border-radius: 6px; display: flex; align-items: center; padding: 0 8px; font-size: 0.8em;
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 22%, transparent) 0 6px, transparent 6px 12px); }
-  .pw-prof, .pw-ext { font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pw-ext { grid-column: 2 / -1; }
-  :host([narrow]) .pw-rows { grid-template-columns: minmax(0, 1fr) auto 40px; }
-  :host([narrow]) .pw-ticks > span:not(.bar-ticks) { display: none; }
-  :host([narrow]) .pw-ticks .bar-ticks { grid-column: 1 / 3; }
-  :host([narrow]) .pw-main { grid-column: 1 / 3; row-gap: 6px; }
-  :host([narrow]) .pw-bar, :host([narrow]) .pw-gap { grid-column: 1 / -1; grid-row: 2; }
-  :host([narrow]) .pw-ext { grid-column: 1 / -1; grid-row: 2; }
-  :host([narrow]) .pw-copy { grid-row: 1; grid-column: 3; }
-  .pw-note { margin-top: 12px; }
-  .pw-ov { position: absolute; top: 0; bottom: 0; box-sizing: border-box; border: 2px solid var(--c); border-radius: 4px;
-    background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 75%, transparent) 0 5px, color-mix(in srgb, var(--c) 35%, transparent) 5px 10px); }
-  .pw-notes { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .pw-notes li { padding: 4px 10px; border-radius: 12px; font-size: 0.85em; background: var(--ac-active-bg); box-shadow: inset 0 0 0 1px var(--ac-active-line); }
-  :host([narrow]) .pw-ticks > span:first-child, :host([narrow]) .pw-ticks > span:last-child { display: none; }
-  :host([narrow]) .pw-bar, :host([narrow]) .pw-gap, :host([narrow]) .pw-ext { grid-column: 1 / -1; grid-row: 2; }
-  :host([narrow]) .pw-row { row-gap: 6px; }
-  /* Every device of the rooms. */
-  .pd-badcount { color: var(--ac-err); }
-  .pd-humidity { margin-bottom: 16px; }
-  .ph-hum.risk .pd-ico, .ph-hum.risk .pd-name small { color: var(--ac-warn); }
-  .ph-hum .pl-lab { font-size: 0.75em; color: var(--ac-muted); }
-  .pd-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; }
-  .pd-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) minmax(0, 14em) 6em 9em; gap: 4px 12px; align-items: center;
-    padding: 8px 6px; margin: 0 -6px; border-radius: 10px; border-bottom: 1px solid var(--ac-line); cursor: pointer; }
-  .pd-row:hover { background: var(--ac-surface-2); }
-  .pd-ico { display: inline-flex; color: var(--ac-muted); }
-  .pd-row.bad .pd-ico, .pd-row.bad .pd-val { color: var(--ac-err); }
-  .pd-name { display: flex; flex-direction: column; min-width: 0; }
-  .pd-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pd-name small { color: var(--ac-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pd-val { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .pd-bat { display: inline-flex; align-items: center; gap: 2px; font-size: 0.9em; white-space: nowrap; }
-  .pd-bat.low { color: var(--ac-err); }
-  .pd-ago { font-size: 0.85em; text-align: right; white-space: nowrap; }
-  :host([narrow]) .pd-row { grid-template-columns: 28px minmax(0, 1fr) auto; }
-  :host([narrow]) .pd-val { grid-column: 2 / 3; grid-row: 2; font-size: 0.9em; }
-  :host([narrow]) .pd-bat { grid-column: 3; grid-row: 1; }
-  :host([narrow]) .pd-ago { grid-column: 3; grid-row: 2; }
-  /* The heating by hour: a row of 24 hours for each room, the darker the more minutes heated. */
-  .hm { margin-top: 16px; }
-  .hm-days { margin: 8px 0; }
-  .hm-grid { display: grid; gap: 3px; }
-  .hm-row { display: grid; grid-template-columns: minmax(70px, 140px) repeat(24, minmax(0, 1fr)); gap: 2px; align-items: center; }
-  .hm-name { font-size: 0.85em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-right: 6px; }
-  .hm-hour { font-size: 0.68em; color: var(--ac-muted); }
-  .hm-cell { height: 22px; border-radius: 3px; background: color-mix(in srgb, var(--ac-hot) var(--p), var(--ac-surface-2)); }
-  .hm-cell.none { background: none; box-shadow: inset 0 0 0 1px var(--ac-line); }
-  button.hm-cell { border: 0; padding: 0; margin: 0; cursor: pointer; font: inherit; min-width: 0; }
-  button.hm-cell:hover { filter: brightness(1.1); }
-  .hm-cell.picked { box-shadow: 0 0 0 2px var(--primary-text-color); }
-  .hm-detail { margin-top: 8px; }
-  .hm-legend { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 0.75em; color: var(--ac-muted); }
-  .hm-legend i { width: 120px; height: 10px; border-radius: 3px; background: linear-gradient(90deg, var(--ac-surface-2), var(--ac-hot)); }
-  /* On a phone: the name of a room on a line of its own, above its 24 hours. */
-  :host([narrow]) .hm-row { grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 1px; }
-  :host([narrow]) .hm-name { grid-column: 1 / -1; padding: 4px 0 1px; }
-  :host([narrow]) .hm-head > span:first-child { display: none; }
-  :host([narrow]) .hm-cell { height: 18px; border-radius: 2px; }
-  :host([narrow]) .hm-days .seg { font-size: 0.8em; padding: 0 1px; }
-  /* The Mean chip as wide as its word, the 7 days share the rest. */
-  :host([narrow]) .hm-days { grid-template-columns: auto repeat(calc(var(--n) - 1), minmax(0, 1fr)); }
-  :host([narrow]) .hm-days .seg:first-child { padding: 0 6px; }
-  /* The alerts on now, on top of the history. */
-  .pa-now { margin-bottom: 16px; }
-  .pa-now .acount { display: inline-flex; min-width: 1.4em; justify-content: center; padding: 0 6px; border-radius: 999px; font-size: 0.8em;
-    background: var(--ac-warn); color: #000; }
-  .pa-list li { align-items: center; flex-wrap: wrap; }
-  :host([narrow]) .pa-list .ph-text { flex-basis: calc(100% - 40px); }
-  :host([narrow]) .pa-list li > .btn { margin-left: auto; }
-  .pa-list .ph-text.link { cursor: pointer; }
-  .tabcount { display: inline-flex; min-width: 1.3em; justify-content: center; margin-left: 6px; padding: 0 5px; border-radius: 999px;
-    font-size: 0.78em; background: var(--ac-warn); color: #000; }
-  /* On a phone the count sits on the corner of the tab, so its name keeps its room. */
-  .ptabs .seg { position: relative; }
-  :host([narrow]) .ptabs .segmented { padding: 3px; gap: 2px; }
-  :host([narrow]) .ptabs .seg { font-size: 0.78em; padding: 4px 2px; display: flex; flex-direction: column; align-items: center;
-    justify-content: center; gap: 2px; line-height: 1.15; }
-  .tabico { display: none; }
-  :host([narrow]) .tabico { display: flex; --mdc-icon-size: 20px; }
-  /* The name under the icon: words on up to two lines, never broken inside; a long
-     word (Habitaciones, Estadísticas) smaller on a narrow screen, so it is not cut. */
-  :host([narrow]) .tabname { white-space: normal; overflow-wrap: normal; text-align: center; max-width: 100%;
-    font-size: clamp(9px, 2.6vw, 1em); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  :host([narrow]) .tabcount { position: absolute; top: 1px; right: 1px; margin: 0; min-width: 1.1em; padding: 0 3px; font-size: 0.68em; }
-  /* The house on a wide screen: the name, the people and the values on a row; the mode, the source, the scenarios and the buttons under it. */
-  .pbar { gap: 10px; padding: 12px 16px; }
-  .pb-row { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; min-width: 0; }
-  .pb-row .avatars { padding: 2px; }
-  .pb-stats { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-left: auto; }
-  .pb-stat { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 12px; border-radius: 8px; border: 0;
-    border-left: 1px solid var(--ac-line); background: none; font: inherit; color: inherit; text-align: left; white-space: nowrap; cursor: default; }
-  .pb-stat .k { display: inline-flex; align-items: center; gap: 4px; font-size: 0.75em; color: var(--ac-muted); }
-  .pb-stat .v { font-size: 1.1em; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .pb-stat.link, button.pb-stat { cursor: pointer; }
-  .pb-stat.link:hover, button.pb-stat:hover { background: var(--ac-surface-2); }
-  .pb-stat ha-icon { --mdc-icon-size: 14px; }
-  .pb-stat.hot .v { color: var(--ac-hot); }
-  .pb-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-  .pb-actions .abtn { min-height: 40px; padding: 0 12px; border-radius: 10px; }
-  .pb-row2 { display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap; }
-  .pb-row2 > .segmented { flex: 1 1 420px; max-width: 640px; }
-  .pb-row2 .scenarios { flex-direction: row; align-items: center; flex: 1 1 320px; }
-  .pb-row2 .scenarios.sources { flex-basis: 460px; }
-  .pb-row2 .scenarios > .segmented { flex: 1; min-width: 0; }
-  .pb-row2 .scen-grid { flex: 1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
-  .pb-row2 .scenarios .sclabel { white-space: nowrap; }
-  /* The chosen room on a wide screen: the room and its chart side by side, the day and the levels under them. */
-  /* Side by side while both have room, else one under the other. !important: a card element may set its own display. */
-  .pmain.wide { display: grid !important; grid-template-columns: minmax(0, 1fr); align-items: start; }
-  .pbody { container-type: inline-size; }
-  /* The room keeps room for its buttons with their names (else it goes over the chart). */
-  @container (min-width: 1350px) {
-    .pmain.wide { grid-template-columns: minmax(440px, 2fr) minmax(0, 3fr); }
-    /* Side by side, the chart grows to the height of the room (no empty space under it). */
-    .pmain.wide > .prw-chart { align-self: stretch; display: flex; flex-direction: column; }
-    .pmain.wide > .prw-chart .chart-card { flex: 1; }
-    .pmain.wide > .prw-chart .hchart { flex: 1 0 auto; }
-  }
-  .pmain.wide > .prw-below { grid-column: 1 / -1; }
-  .pmain.wide > .prw-chart { padding: 0; min-width: 0; border: 0; background: none; }
-  .prw-chart .chart-card { margin: 0; }
-  .prw-levels { display: flex; flex-wrap: wrap; gap: 6px; }
-  .prw-level { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; font-size: 0.85em;
-    background: var(--ac-surface-2); }
-  .prw-level .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-  .prw-level b { font-variant-numeric: tabular-nums; }
-  button.prw-level { border: 0; font: inherit; font-size: 0.85em; color: inherit; cursor: pointer; }
-  button.prw-level:hover, button.prw-level:focus-visible { background: var(--ac-surface); outline: 1px solid var(--c); }
-  .prw-level.on { box-shadow: inset 0 0 0 1.5px var(--c); font-weight: 600; }
-  /* The scale of the outdoor temperature of the statistics, on its own right of the columns. */
-  .ps-chart { display: flex; align-items: stretch; }
-  .ps-chart > .ps-cols { flex: 1; min-width: 0; }
-  .ps-axis { --t: 18px; --b: 18px; position: relative; flex: none; width: 3.2em; height: 190px; margin-left: 4px;
-    border-left: 1px solid color-mix(in srgb, var(--ac-out) 45%, transparent); }
-  .ps-axis.under { --b: 35px; }
-  .ps-axis.empty { border-left-color: transparent; }
-  .ps-axis span { position: absolute; left: 6px; top: calc(var(--t) + (100% - var(--t) - var(--b)) * var(--y)); transform: translateY(-50%);
-    font-size: 11px; font-weight: 600; color: var(--ac-out); white-space: nowrap; }
-  :host([narrow]) .ps-axis, :host([narrow]) .ps-axis.under { --t: 0px; --b: 18px; width: 30px; margin-left: 2px; }
-  :host([narrow]) .ps-axis span { left: 3px; font-size: 10px; }
-  /* The copy button of a row of the week: on hover or focus (always on a touch screen). */
-  @media (hover: hover) {
-    :host(:not([narrow])) .pw-copy { opacity: 0; transition: opacity .15s; }
-    :host(:not([narrow])) .pw-row:hover .pw-copy, :host(:not([narrow])) .pw-copy:focus-visible { opacity: 1; }
-  }
-  /* The keyboard: every place it is on is seen. */
-  .pside .frow:focus-visible, .ptabs .seg:focus-visible, .pb-stat:focus-visible {
-    outline: 2px solid var(--ac-accent); outline-offset: 2px; }
-  .pside .frow:focus-visible { outline-offset: -2px; border-radius: 12px; }
-  /* The open room is not folded from its title in the panel. */
-  .pmain .room-title { cursor: default; }
-  .pmain .room-title .chev { display: none; }
-`;
-
-const menuIcon = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg>`;
-const backIcon = `<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11h12Z"/></svg>`;
-
-const readStore = () => {
-  try {
-    return localStorage.getItem(STORE) || null;
-  } catch (_err) {
-    return null;
-  }
-};
-const writeStore = (room) => {
-  try {
-    if (room) localStorage.setItem(STORE, room);
-  } catch (_err) {
-    // No storage (private window): the address still keeps the room.
-  }
-};
 const readTab = () => {
   try {
     const tab = localStorage.getItem(TAB_STORE);
@@ -378,13 +53,13 @@ const readGroup = () => {
     return "none";
   }
 };
-// The address: "#<room>" a room on the Rooms tab, "#week", "#stats", ... another tab (a room id is never a tab name).
+// The address: "#<room>" a room on the Rooms tab, "#week", "#stats", ... another tab (a room id is never a page name).
 const readHash = () => {
   const h = decodeURIComponent((location.hash || "").slice(1)) || null;
   return TABS.includes(h) ? { tab: h, room: null } : { tab: h ? "rooms" : null, room: h };
 };
 
-class HbPanel extends HbBase {
+class HbPanel extends SettingsMixin(HbBase) {
   constructor() {
     super();
     // The parts are drawn as in a card with every option on, each room open.
@@ -397,7 +72,10 @@ class HbPanel extends HbBase {
     this._onHash = () => {
       const { tab, room } = readHash();
       if (tab) this._keepTab(tab);
-      if (tab === "rooms" || !tab) this._room = room;
+      if (tab === "rooms" || !tab) {
+        this._keepTab("rooms");
+        this._room = room;
+      }
       this._render();
     };
   }
@@ -428,28 +106,36 @@ class HbPanel extends HbBase {
   set panel(_value) {}
   set route(_value) {}
 
-  /** The room shown: the one in the address, else (wide) the last one or the first. */
+  /** The room shown: the one in the address; none: the overview. */
   _chosen(rooms) {
-    const ids = rooms.map((r) => r.attributes.room_id);
-    if (this._room && ids.includes(this._room)) return this._room;
-    if (this._narrow) return null;
-    const stored = readStore();
-    return stored && ids.includes(stored) ? stored : ids[0] || null;
+    return this._room && rooms.some((r) => r.attributes.room_id === this._room) ? this._room : null;
+  }
+
+  /** A text of the panel itself. */
+  _p(key, values) {
+    return panelText(this._hass, key, values);
   }
 
   /** Open a room (null: back to the list), in the address too. */
   _choose(room) {
+    const from = this._room;
     this._room = room;
-    writeStore(room);
-    this._writeHash();
+    this._writeHash(!!room && !from);
     this._render();
-    if (this._narrow) window.scrollTo(0, 0);
+    if (from === room) return;
+    window.scrollTo(0, 0);
+    // The keyboard goes along: to the way back, and from there to the tile it came from.
+    if (room) this._top.querySelector(".pback").focus({ preventScroll: true });
+    else this._side.querySelector(`.rt-open[data-room="${CSS.escape(from)}"]`)?.focus();
   }
 
   /** The address of what is shown: the room on the Rooms tab, else the tab (a link to it). */
-  _writeHash() {
+  _writeHash(step = false) {
     const at = this._tab === "rooms" ? this._room : this._tab;
-    history.replaceState(history.state, "", `${location.pathname}${location.search}${at ? `#${encodeURIComponent(at)}` : ""}`);
+    const url = `${location.pathname}${location.search}${at ? `#${encodeURIComponent(at)}` : ""}`;
+    // A room opened from the overview is a step the Back of the browser (the phone) undoes.
+    if (step) history.pushState(history.state, "", url);
+    else history.replaceState(history.state, "", url);
   }
 
   /** The tab shown, kept in the browser as the last one. */
@@ -462,77 +148,78 @@ class HbPanel extends HbBase {
     }
   }
 
-  /** Show a tab (rooms, schedule, statistics, history, devices), in the address too. */
+  /** Show a page, in the address too; the overview from the menu is never a room. */
   _showTab(tab) {
+    if (this._setGuard(() => this._showTab(tab))) return;
+    if (this._tab === "settings" && tab !== "settings") this._setClose();
+    if (tab === "rooms") this._room = null;
     this._keepTab(tab);
     this._writeHash();
     this._render();
+    window.scrollTo(0, 0);
   }
 
-  /** The skeleton (bar, tabs, house, list, room, statistics or history) and the styles, made once. */
+  /** The skeleton (menu, head, pages) and the styles, made once. */
   _ensureCard() {
     if (this._card) return;
+    registerSmallCards();
     this._addStyle(STYLE + PANEL_STYLE);
-    const root = this.shadowRoot;
-    const top = document.createElement("div");
-    top.className = "ptop";
-    top.innerHTML = `<button class="pmenu" aria-label="Menu">${menuIcon}</button>
-      <button class="pback" hidden>${backIcon}</button><h1>HeatBright</h1>`;
-    top.querySelector(".pmenu").addEventListener("click", () =>
-      this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))
-    );
-    top.querySelector(".pback").addEventListener("click", () => this._choose(null));
-    const body = document.createElement("div");
-    body.className = "pbody";
-    body.innerHTML = `<ha-card class="phouse"></ha-card><ha-card class="pside"></ha-card><ha-card class="pmain"></ha-card>
-      <ha-card class="pextra"></ha-card>`;
-    const tabs = document.createElement("nav");
-    tabs.className = "ptabs";
+    const shell = document.createElement("div");
+    shell.className = "shell";
+    shell.innerHTML = `<aside class="rail"><div class="brand">${MARK}<span><b>${NAME}</b><small></small></span></div><nav class="pnav"></nav></aside>
+      <main class="view"><header class="phead"></header>
+        <div class="pbody"><ha-card class="phouse"></ha-card><ha-card class="pside"></ha-card><ha-card class="pmain"></ha-card>
+          <div class="pheat"></div><ha-card class="pextra"></ha-card><div class="pset"></div></div></main>`;
     // The chart window: alone in its holder, so a patch never moves it (it stays modal).
     this._popHolder = document.createElement("div");
-    root.append(this._popHolder, top, tabs, body);
-    this._tabs = tabs;
-    this._extra = body.querySelector(".pextra");
-    this._top = top;
-    this._house = body.querySelector(".phouse");
-    this._side = body.querySelector(".pside");
-    this._card = body.querySelector(".pmain");
-    // The keyboard: the arrows go from room to room in the list and from tab to tab.
-    this._side.addEventListener("keydown", (ev) => this._listKey(ev));
-    tabs.addEventListener("keydown", (ev) => this._tabKey(ev));
+    this.shadowRoot.append(this._popHolder, shell);
+    const el = (cls) => shell.querySelector(`.${cls}`);
+    this._tabs = el("pnav");
+    this._top = el("phead");
+    this._top.innerHTML = `<button class="ib pmenu" aria-label="Menu"><ha-icon icon="mdi:menu"></ha-icon></button>
+      <button class="ib pback"><ha-icon icon="mdi:arrow-left"></ha-icon></button><h1></h1><span class="grow"></span><span class="ptools"></span>`;
+    this._top.querySelector(".pmenu").addEventListener("click", () =>
+      this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true }))
+    );
+    this._top.querySelector(".pback").addEventListener("click", () => (this._tab === "settings" ? this._setBack() : this._choose(null)));
+    this._house = el("phouse");
+    this._side = el("pside");
+    this._card = el("pmain");
+    this._heat = el("pheat");
+    this._extra = el("pextra");
+    this._pset = el("pset");
+    // The keyboard: the arrows go from tile to tile and from page to page.
+    this._side.addEventListener("keydown", (ev) => this._arrows(ev, this._side, ".rt-open"));
+    this._tabs.addEventListener("keydown", (ev) => this._arrows(ev, this._tabs, ".pn"));
   }
 
-  /** Up / Down (Home / End) in the list of rooms: the next room is chosen and keeps the focus. */
-  _listKey(ev) {
-    const step = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity }[ev.key];
-    if (step === undefined || ev.altKey || ev.ctrlKey || ev.metaKey) return;
-    const rows = [...this._side.querySelectorAll('.frow[data-key^="room-"]')];
-    if (!rows.length) return;
+  /** The arrows (Home, End) move the focus over a row of buttons; Enter opens. */
+  _arrows(ev, root, sel) {
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1, Home: -Infinity, End: Infinity }[ev.key];
+    const from = ev.target.closest?.(sel);
+    if (step === undefined || !from || ev.altKey || ev.ctrlKey || ev.metaKey) return;
     ev.preventDefault();
-    const at = rows.indexOf(ev.target.closest?.(".frow"));
-    const next = rows[Math.max(0, Math.min(rows.length - 1, Number.isFinite(step) ? (at < 0 ? 0 : at + step) : step < 0 ? 0 : rows.length - 1))];
-    const room = next.dataset.key.slice(5);
-    this._choose(room);
-    this._side.querySelector(`.frow[data-key="room-${CSS.escape(room)}"]`)?.focus();
+    const all = [...root.querySelectorAll(sel)];
+    all[Math.max(0, Math.min(all.length - 1, all.indexOf(from) + step))]?.focus();
   }
 
-  /** Left / Right on the tabs: the next tab, focused. */
-  _tabKey(ev) {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[ev.key];
-    const tab = ev.target.closest?.('[data-action="panel-tab"]');
-    if (!step || !tab) return;
-    ev.preventDefault();
-    const next = TABS[(TABS.indexOf(tab.dataset.option) + step + TABS.length) % TABS.length];
-    this._showTab(next);
-    this._tabs.querySelector(`[data-option="${next}"]`)?.focus();
+  /** What goes on in the house, in one sentence, and what the boiler does. */
+  _houseSays(house, demand) {
+    const short = house.rooms.filter((r) => {
+      const { target_temperature: t, current_temperature: c } = r.attributes;
+      return num(t) !== null && num(c) !== null && num(t) - num(c) >= (String(r.attributes.temperature_unit || "").includes("F") ? 0.9 : 0.5);
+    }).length;
+    const main = !house.rooms.length ? "" : short === 0 ? this._p("all_warm") : short === 1 ? this._p("room_cold") : this._p("rooms_cold", { n: short });
+    const src = demand?.attributes?.heat_source;
+    const on = demand?.state === "on";
+    if (!src || src.on === null || src.on === undefined) return { main, sub: demand ? this._p(on ? "heat_on" : "heat_off") : "", entity: null };
+    const waits = !src.on && src.waiting;
+    const when = waits && src.until ? this._p("until", { time: this._fmtTime(src.until) }) : src.since ? this._p("since", { time: this._fmtTime(src.since) }) : "";
+    return { main, sub: `${this._p(src.on ? "boiler_burning" : waits ? "boiler_waiting" : "boiler_off")} ${waits && !src.until ? "" : when}`.trim(), entity: src.entity_id };
   }
 
-  /**
-   * The house on a wide screen: name, presence, people and the values (outdoor,
-   * season, demand, heating time) on a row; the mode, the heat source, the
-   * scenarios and the buttons under it.
-   */
-  _houseBarHtml(house) {
+  /** The house on top of the overview: the sentence, the values, the mode and the buttons. */
+  _houseBarHtml(house, several) {
     const e = house.entities;
     const presence = this._state(e.presence);
     const mode = this._state(e.mode);
@@ -545,24 +232,17 @@ class HbPanel extends HbBase {
     const pause = this._state(e.pause);
     const display = this._display(house);
     const people = display.people ? this._people(house) : { count: 0 };
-    const presenceIcon =
-      { home: "home-outline", nearby: "map-marker-radius-outline", far: "map-marker-distance" }[presence?.state] || "home-search-outline";
     const onOff = (st) => (st ? (st.state === "on" ? this._t("on") : this._t("off")) : "–");
-    const stat = (icon, label, value, entityId, cls = "") =>
-      `<span class="pb-stat ${cls} ${entityId ? "link" : ""}" ${this._more(entityId)}><span class="k">${this._icon(icon)}<span>${esc(
-        label
-      )}</span></span><span class="v">${esc(value)}</span></span>`;
-    // The heat demand: since when and its heat source said on hover (one bar).
+    const stat = (label, value, entityId, cls = "", title = null) =>
+      `<span class="pb-stat ${cls} ${entityId ? "link" : ""}" ${this._more(entityId, title)}><span class="k">${esc(label)}</span><span class="v">${esc(value)}</span></span>`;
+    // The heat demand: since when and its heat source said on hover.
     const times = this._demandTimes(demand);
     const demandTitle = [times.when, times.source?.text].filter(Boolean).join("\n");
-    const demandStat = `<span class="pb-stat ${demand?.state === "on" ? "hot" : "off"} link" ${this._more(e.heat_demand, demandTitle || null)}><span class="k">${this._icon(
-      "fire"
-    )}<span>${esc(this._t("demand"))}</span></span><span class="v">${esc(onOff(demand))}</span></span>`;
     // The heating time; a tap changes its period (as in the card).
-    const period = this._period();
     const runtimeChip = runtime
-      ? `<button class="pb-stat" data-action="period" title="${esc(this._t("period_hint"))}"><span class="k">${this._icon("timer-outline")}<span>${esc(`${this._t("runtime")} · ${this._t(`period_${period}`)}`)}</span></span><span
-          class="v">${esc(this._runtimeText(e.heating_runtime))}</span></button>`
+      ? `<button class="pb-stat" data-action="period" title="${esc(this._t("period_hint"))}"><span class="k">${esc(
+          `${this._t("runtime")} · ${this._t(`period_${this._period()}`)}`
+        )}</span><span class="v">${esc(this._runtimeText(e.heating_runtime))}</span></button>`
       : "";
     const modeOptions = this._modeOptions(house, mode);
     const modes = modeOptions
@@ -571,21 +251,23 @@ class HbPanel extends HbBase {
           data-entity="${esc(e.mode)}" data-option="${esc(opt)}">${esc(this._label(mode, opt))}</button>`
       )
       .join("");
-    return `<section class="block house pbar">
-        <div class="pb-row">
-          <span class="htitle">${this._icon("home-thermometer-outline")}<span class="name">${esc(house.name || this._t("title"))}</span></span>
-          <span class="pill presence-state ${esc(presence?.state)} link" ${this._more(e.presence)}>${this._icon(presenceIcon)}${esc(
-            this._label(presence)
-          )}</span>
-          ${people.count ? `<div class="avatars sm ${people.overlap}" title="${esc(people.who)}">${people.list(true, 8)}</div>` : ""}
-          ${presence?.attributes?.arriving ? `<span class="pill arriving">${this._icon("arrow-right")}${esc(this._t("arriving"))}</span>` : ""}
-          ${demand?.state === "on" ? this._flame(this._houseHeating(house), e.heat_demand) : ""}
+    const says = this._houseSays(house, demand);
+    return `<section class="block house inv pbar">
+        <div class="pb-top">
+          <div class="pb-say">
+            ${several ? `<p class="pb-name">${esc(house.name || "")}</p>` : ""}
+            <h2>${esc(says.main)}</h2>
+            <p>${demand?.state === "on" ? this._flame(this._houseHeating(house), e.heat_demand) : ""}<span class="${says.entity ? "link" : ""}" ${this._more(says.entity)}>${esc(says.sub)}</span>
+              <span class="pill presence-state ${esc(presence?.state)} link" ${this._more(e.presence)}>${esc(this._label(presence))}</span>
+              ${people.count ? `<span class="avatars sm ${people.overlap}" title="${esc(people.who)}">${people.list(true, 8)}</span>` : ""}
+              ${presence?.attributes?.arriving ? `<span class="pill arriving">${esc(this._t("arriving"))}</span>` : ""}</p>
+          </div>
           ${
             display.values
               ? `<div class="pb-stats">
-            ${stat("weather-partly-cloudy", this._outdoorLabel(outdoor), this._temp(outdoor?.state), e.outdoor_average)}
-            ${stat("calendar-range", this._t("season"), onOff(season), e.heating_season, season?.state === "on" ? "" : "off")}
-            ${demandStat}
+            ${stat(this._outdoorLabel(outdoor), this._temp(outdoor?.state), e.outdoor_average)}
+            ${stat(this._t("season"), onOff(season), e.heating_season)}
+            ${stat(this._t("demand"), onOff(demand), e.heat_demand, demand?.state === "on" ? "hot" : "", demandTitle || null)}
             ${runtimeChip}
           </div>`
               : ""
@@ -602,6 +284,43 @@ class HbPanel extends HbBase {
         ${this._cutoffHtml(outdoor, cutoff, e.outdoor_cutoff, mode, season, pause)}
         ${this._vacPanelHtml(house)}
       </section>`;
+  }
+
+  /** A room of the overview: its temperature on its scale, why, and its target to set at once. */
+  _roomTile(stateObj) {
+    const a = stateObj.attributes;
+    const id = a.room_id;
+    const next = this._roomNext(a);
+    const line = [a.preset ? this._presetName(a, a.preset) : "", next].filter(Boolean).join(" · ") || this._reasonText(a);
+    const [down, up] = this._nudgeHtml(a, stateObj);
+    const nudged = this._nudgeValue(a);
+    const error = this._error[`nudge-${id}`];
+    return `<section class="rt ${this._alertLevel(a)}" style="--c:${this._roomColor(a)}">
+        <button class="rt-open" data-action="open-room" data-room="${esc(id)}" aria-label="${esc(
+          `${this._p("open_room", { room: a.room_name })}: ${this._temp(a.current_temperature)}, ${this._t("target_tag")} ${this._temp(a.target_temperature)}`
+        )}">
+          <span class="rt-head"><b>${esc(a.room_name)}</b>${this._statusIcons(a)}</span>
+          ${this._gauge(a, null, 240, false, stateObj)}
+          <span class="rt-line"><span class="dot"></span><span title="${esc(line)}">${esc(line)}</span></span>
+        </button>
+        <div class="rt-set">${down}<span class="rt-t ${nudged !== null ? "nudging" : ""}">${esc(this._t("target_tag"))} <b>${this._temp(
+          nudged ?? a.target_temperature
+        )}</b></span>${up}</div>
+        ${error ? `<p class="error" role="alert">${esc(error)}</p>` : ""}
+      </section>`;
+  }
+
+  /** The other rooms, over the open one. */
+  _roomNav(rooms, room) {
+    return `<nav class="rnav" aria-label="${esc(this._p("other_rooms"))}">${rooms
+      .map((r) => {
+        const a = r.attributes;
+        const on = a.room_id === room;
+        return `<button class="rn ${on ? "active" : ""}" data-action="open-room" data-room="${esc(a.room_id)}" ${on ? 'aria-current="page"' : ""}>${
+          a.heating ? this._icon("fire") : ""
+        }${esc(a.room_name)} <small>${esc(this._temp(a.current_temperature))}</small></button>`;
+      })
+      .join("")}</nav>`;
   }
 
   /** The level temperatures of a room as chips ("Eco 18°"), the level it is on marked. */
@@ -622,7 +341,7 @@ class HbPanel extends HbBase {
       .join("")}</div>`;
   }
 
-  /** The chosen room on a wide screen: the room (arc, reason, next, buttons), its chart, then its day, levels and open sections. */
+  /** The open room on a wide screen: the room (scale, reason, next, buttons), its chart, then its day, levels and open sections. */
   _wideRoomBlocks(stateObj) {
     const a = stateObj.attributes;
     const e = a.entities || {};
@@ -666,6 +385,8 @@ class HbPanel extends HbBase {
 
   /** Open a room on the Rooms tab; with a part of it (its schedule, its Details) shown. */
   _openRoom(room, key = null) {
+    if (this._setGuard(() => this._openRoom(room, key))) return;
+    if (this._tab === "settings") this._setClose();
     this._keepTab("rooms");
     this._choose(room);
     if (!key) return;
@@ -673,54 +394,108 @@ class HbPanel extends HbBase {
     part?.scrollIntoView({ block: "start", behavior: "smooth" });
   }
 
+  /** The insights: statistics, history or devices, as the pages of one button of the menu. */
+  _insightTabs(tab, alerts) {
+    return `<div class="segmented" style="--n:${INSIGHTS.length}" role="group" aria-label="${esc(this._p("nav_insight"))}">${INSIGHTS.map(
+      (t) => `<button class="seg ${t === tab ? "active" : ""}" aria-pressed="${t === tab}" data-action="panel-tab" data-option="${t}">${esc(this._t(`tab_${t}`))}${
+        t === "history" && alerts ? ` <span class="tabcount" aria-label="${esc(`${this._t("an_title")}: ${alerts}`)}">${alerts}</span>` : ""
+      }</button>`
+    ).join("")}</div>`;
+  }
+
+  /** The small cards of a house on the page of the boiler: made once, then only updated. */
+  _drawHeat(houses) {
+    const key = houses.map((h) => h.id).join("|");
+    if (key !== this._heatKey) {
+      this._heatKey = key;
+      this._heatCards = [];
+      this._heat.replaceChildren();
+      for (const house of houses) {
+        for (const column of HEAT_CARDS) {
+          const box = this._heat.appendChild(document.createElement("div"));
+          for (const name of column) {
+            const card = document.createElement(`heatbright-${name}-card`);
+            const title = houses.length > 1 ? { title: `${this._p("nav_heat")} · ${house.name}` } : {};
+            card.setConfig({ house: house.entities.presence, ...(name === "boiler" ? title : {}) });
+            box.append(card);
+            this._heatCards.push(card);
+          }
+        }
+      }
+    }
+    for (const card of this._heatCards) card.hass = this._hass;
+  }
+
   /** Draw the panel: only the blocks that changed are replaced (as in the card). */
   _render() {
     if (!this._config || !this._hass) return;
     this._ensureCard();
-    const houses = this._hass ? this._houses() : [];
+    const focused = this.shadowRoot.activeElement;
+    const houses = this._houses();
     const rooms = houses.flatMap((h) => h.rooms);
-    const room = this._chosen(rooms);
+    const tab = this._tab;
+    const room = tab === "rooms" ? this._chosen(rooms) : null;
     const chosen = rooms.find((r) => r.attributes.room_id === room);
     this.toggleAttribute("room", !!chosen);
-    const tab = this._tab;
     this.setAttribute("tab", tab);
-    // The alerts on now, counted on the History tab.
+    const admin = this._setAllowed();
+    // The alerts on now, counted on the insights.
     const alerts = this._activeAlerts(houses).length;
+    const page = INSIGHTS.includes(tab) ? "insight" : tab;
+    this._patch(
+      this._tabs,
+      NAV.filter(([k]) => k !== "settings" || admin).map(([k, icon]) => ({
+        k,
+        html: `<button class="pn ${k === page ? "active" : ""}" data-action="panel-tab" data-option="${k === "insight" ? this._insight || (alerts ? "history" : "stats") : k}" ${
+          k === page ? 'aria-current="page"' : ""
+        }>${this._icon(icon)}<span>${esc(this._p(`nav_${k}`))}</span>${
+          k === "insight" && alerts ? `<span class="tabcount" aria-label="${esc(`${this._t("an_title")}: ${alerts}`)}">${alerts}</span>` : ""
+        }</button>`,
+      }))
+    );
+    this._tabs.setAttribute("aria-label", this._p("nav"));
+    const brand = this.shadowRoot.querySelector(".brand small");
+    brand.textContent = houses.length === 1 ? houses[0].name || "" : "";
+
+    // The head: the way back, the name of the page or the room, what can be chosen for it.
+    const back = this._top.querySelector(".pback");
+    back.hidden = !(chosen || (tab === "settings" && this._narrow && this._setOpen()));
+    back.setAttribute("aria-label", chosen ? this._p("all_rooms") : this._t("back"));
+    back.title = back.getAttribute("aria-label");
+    // The menu of Home Assistant: its sidebar has its own button when docked,
+    // so ours only on a phone or with the sidebar always hidden.
+    const sidebar = this._hass?.dockedSidebar === "always_hidden";
+    this._top.querySelector(".pmenu").hidden = !back.hidden || !(this._narrow || sidebar);
+    this._top.querySelector("h1").textContent = chosen ? chosen.attributes.room_name : this._p(`nav_${page}`);
     // The grouping of the rooms (when the rooms have floors or circuits).
     const modes = this._groupModes(rooms);
     const gmode = this._groupMode(rooms);
     this._gmodeNow = gmode;
-    const groupPick =
-      modes.length > 1
-        ? `<select class="pgroup" data-action="panel-group" aria-label="${esc(this._t("gr_label"))}" title="${esc(this._t("gr_label"))}">${modes
-            .map((m) => `<option value="${m}" ${m === gmode ? "selected" : ""}>${esc(this._t(`gr_${m}`))}</option>`)
-            .join("")}</select>`
-        : "";
-    this._patch(this._tabs, [
-      {
-        k: "tabs",
-        html: `<div class="ptabrow"><div class="segmented" style="--n:${TABS.length}" role="tablist">${TABS.map(
-          (t) => `<button class="seg ${t === tab ? "active" : ""}" role="tab" aria-selected="${t === tab}" data-action="panel-tab"
-            data-option="${t}"><span class="tabico">${this._icon(TAB_ICONS[t])}</span><span class="tabname">${esc(this._t(`tab_${t}`))}</span>${
-              t === "history" && alerts ? `<span class="tabcount" aria-label="${esc(`${this._t("an_title")}: ${alerts}`)}">${alerts}</span>` : ""
-            }</button>`
-        ).join("")}</div>${groupPick}</div>`,
-      },
-    ]);
+    const tools =
+      page === "insight"
+        ? this._insightTabs(tab, alerts)
+        : chosen && admin
+          ? `<button class="ib" data-action="set-room" data-room="${esc(room)}" aria-label="${esc(this._p("schedule_room"))}" title="${esc(this._p("schedule_room"))}">${this._icon("tune-variant")}</button>`
+          : "";
+    const grouped = !chosen && ["rooms", "week", "stats", "devices"].includes(tab) && modes.length > 1;
+    const groupPick = grouped
+      ? `<select class="pgroup" data-action="panel-group" aria-label="${esc(this._t("gr_label"))}" title="${esc(this._t("gr_label"))}">${modes
+          .map((m) => `<option value="${m}" ${m === gmode ? "selected" : ""}>${esc(this._t(`gr_${m}`))}</option>`)
+          .join("")}</select>`
+      : "";
+    const toolBox = this._top.querySelector(".ptools");
+    toolBox.style.display = "contents";
+    this._patch(toolBox, [...(groupPick ? [{ k: "group", html: groupPick }] : []), ...(tools ? [{ k: "tools", html: tools }] : [])]);
 
-    // The bar: Back and the name of the room on a phone, else HeatBright.
-    const back = this._top.querySelector(".pback");
-    back.hidden = !(this._narrow && chosen);
-    back.setAttribute("aria-label", this._t("back"));
-    // The menu of Home Assistant: its sidebar has its own button when docked,
-    // so ours only on a phone or with the sidebar always hidden.
-    const sidebar = this._hass?.dockedSidebar === "always_hidden";
-    this._top.querySelector(".pmenu").hidden = !!(this._narrow && chosen) || !(this._narrow || sidebar);
-    // The name of the house; with several houses (or none named) the name of the integration.
-    const title = houses.length === 1 && houses[0].name ? houses[0].name : NAME;
-    this._top.querySelector("h1").textContent = this._narrow && chosen && tab === "rooms" ? chosen.attributes.room_name : title;
+    const overview = tab === "rooms" && !chosen;
+    this._house.hidden = tab !== "rooms";
+    this._side.hidden = !overview || !rooms.length;
+    this._card.hidden = !chosen;
+    this._heat.hidden = tab !== "heat";
+    this._extra.hidden = !["week", ...INSIGHTS].includes(tab);
+    this._pset.hidden = tab !== "settings";
 
-    // The house (each house, with its banners).
+    // The house (each house, with its banners); over an open room only the banners.
     const top = [];
     if (!houses.length) top.push({ k: "empty", html: `<p class="empty">${this._t("no_rooms")}</p>` });
     const reload = this._reloadBanner();
@@ -730,36 +505,41 @@ class HbPanel extends HbBase {
       if (pause) top.push({ k: `pause-${house.id}`, html: pause });
       const guest = this._guestBanner(house);
       if (guest) top.push({ k: `guest-${house.id}`, html: guest });
-      top.push({ k: `house-${house.id}`, html: this._narrow ? this._houseHtml(house) : this._houseBarHtml(house) });
+      if (overview) top.push({ k: `house-${house.id}`, html: this._houseBarHtml(house, houses.length > 1) });
     }
     this._patch(this._house, top);
+    if (!top.length) this._house.hidden = true;
 
-    // The rooms: a folded row each, the chosen one marked; the house names when there are several.
+    // The rooms: a tile each; the house names when there are several.
     const list = [];
+    const order = [];
     for (const house of houses) {
       if (houses.length > 1) list.push({ k: `hname-${house.id}`, html: `<p class="hname">${esc(house.name || "")}</p>` });
       for (const g of this._roomGroups(house.rooms, gmode)) {
         if (g.name !== null) list.push({ k: `gname-${house.id}-${g.key}`, html: `<p class="hname gname">${esc(g.name)}</p>` });
         for (const r of g.rooms) {
-          const a = r.attributes;
-          list.push({ k: `row-${a.room_id}`, html: this._foldedRow(r, this._roomColor(a)) });
+          order.push(r);
+          if (overview) list.push({ k: `row-${r.attributes.room_id}`, html: this._roomTile(r) });
         }
       }
     }
-    this._side.hidden = !rooms.length;
-    this._patch(this._side, list);
-    for (const node of this._side.children) node.classList.toggle("chosen", node.__k === `row-${room}`);
+    this._patch(this._side, overview ? list : []);
 
-    // The chosen room, open.
-    if (chosen) this._open[`room-${chosen.attributes.room_id}`] = true;
-    this._card.hidden = !chosen;
-    // Wide: the room, its chart beside it and its day under them; on a phone the room as in the card.
+    // The open room: on a wide screen its chart beside it and its day under them; on a phone as in the card.
+    if (chosen) this._open[`room-${room}`] = true;
     const wide = !!chosen && !this._narrow;
     this._card.classList.toggle("wide", wide);
     this._patch(
       this._card,
-      !chosen ? [] : wide ? this._wideRoomBlocks(chosen) : [{ k: `room-${room}`, html: this._roomHtml(chosen) }]
+      !chosen
+        ? []
+        : [
+            ...(order.length > 1 ? [{ k: "rnav", html: this._roomNav(order, room) }] : []),
+            ...(wide ? this._wideRoomBlocks(chosen) : [{ k: `room-${room}`, html: this._roomHtml(chosen) }]),
+          ]
     );
+    if (tab === "heat") this._drawHeat(houses);
+    if (tab === "settings") this._drawSettings(houses);
 
     // The week, the statistics or the history
     // (the alerts on now on top); fetched only while shown.
@@ -785,9 +565,12 @@ class HbPanel extends HbBase {
     this._patch(this._popHolder, popup ? [popup] : []);
     this._tipColor();
     this._chartModal();
-    // Another room chosen: it fades in (not the first one shown).
+    // Another room: it fades in (not the first one shown).
     if (room !== this._shownRoom) {
-      if (this._shownRoom !== undefined && chosen) this._fadeIn(this._card);
+      if (this._shownRoom !== undefined && chosen) {
+        this._fadeIn(this._card);
+        this._card.querySelector(".rn.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+      }
       this._shownRoom = room;
     }
     // The bars of the statistics grow once a period is shown (not on every update).
@@ -798,15 +581,19 @@ class HbPanel extends HbBase {
     if (period && bars.length) this._growBars(bars, performance.now() - this._statsGrowAt);
     this._statsGrown = period;
     this._afterDraw();
+    // A button drawn again (now the chosen one) keeps the keyboard.
+    if (focused && !focused.isConnected && !this.shadowRoot.activeElement && focused.dataset.action) {
+      const same = ["action", "option", "room", "entity", "key"].filter((k) => focused.dataset[k]).map((k) => `[data-${k}="${CSS.escape(focused.dataset[k])}"]`);
+      this.shadowRoot.querySelector(same.join(""))?.focus({ preventScroll: true });
+    }
   }
 
-  /** A row of the list opens its room; the title of the open room does not fold it. */
+  /** A tile opens its room; the title of the open room does not fold it. */
   async _onClick(ev) {
-    // The whole row of a room, its margin too.
-    const row = ev.target.closest?.(".block.room.folded");
-    const pick = row && this._side?.contains(row) ? row.querySelector('[data-action="fold"][data-key^="room-"]') : null;
-    if (pick) {
-      this._choose(pick.dataset.key.slice(5));
+    if (this._setClick(ev)) return;
+    const open = ev.target.closest?.('[data-action="open-room"]');
+    if (open) {
+      this._choose(open.dataset.room);
       return;
     }
     const fold = ev.target.closest?.('[data-action="fold"][data-key^="room-"]');
@@ -837,8 +624,12 @@ class HbPanel extends HbBase {
     if (own) {
       const option = own.dataset.option;
       const action = own.dataset.action;
-      if (action === "panel-tab") this._showTab(option);
-      else if (action === "stats-period") {
+      if (action === "panel-tab") {
+        if (INSIGHTS.includes(option)) this._insight = option;
+        this._showTab(option);
+        return;
+      }
+      if (action === "stats-period") {
         this._statsP = option;
         this._statsPick = null; // another period: the whole range again
       } else if (action === "stats-pick") {
@@ -867,6 +658,7 @@ class HbPanel extends HbBase {
 
   /** The room chosen for the history. */
   async _onChange(ev) {
+    if (this._setChange(ev)) return;
     if (ev.target?.dataset?.action === "panel-group") {
       this._group = ev.target.value;
       try {

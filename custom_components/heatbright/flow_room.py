@@ -195,6 +195,41 @@ async def _picture_error(
 # In the form only: the room has a second heating (kept as its devices).
 HAS_SECOND = "second_heating"
 
+# The parts of an existing room, each edited on its own: the forms of each part. What
+# follows them in a new room is not asked again.
+SECTIONS: dict[str, tuple[str, ...]] = {
+    "basics": ("basics", "picture"),
+    "devices": (
+        "devices",
+        "house_source",
+        "room_circuit",
+        "emitter",
+        "floor",
+        "second_heating",
+        "control_on_off",
+        "control_thermostat",
+        "control_boost",
+    ),
+    "emitter": ("emitter", "floor"),
+    "second_heating": ("second_heating",),
+    "control": ("control_on_off", "control_thermostat", "control_boost"),
+    "priority": ("priority",),
+    "levels": ("levels", "levels_nearby"),
+    "sensors": (
+        "sensors",
+        "sensors_gt",
+        "sensors_details",
+        "occupancy",
+        "occupancy_lower",
+        "occupancy_raise",
+    ),
+    "windows": ("windows", "windows_details"),
+    "schedule": ("schedule", "schedule_internal", "schedule_helper", "schedule_optimal"),
+    "extras": ("extras", "extras_valves"),
+}
+# The forms of a part after which another one of it may come.
+SECTION_GOES_ON = {"devices", "house_source", "occupancy", "schedule"}
+
 
 class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
     """Add or reconfigure a room."""
@@ -202,6 +237,8 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
     def _last_step(self, step_id: str) -> bool:
         """The room settings end with the extras, or with when the valves are
         exercised when that is on (the current choice)."""
+        if self._section:
+            return step_id not in SECTION_GOES_ON
         if step_id == "extras_valves":
             return True
         d = self._shown()
@@ -224,6 +261,23 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
         self._reconfigure = False
         self._second = False
         self._subentry_id: str | None = None
+        # The part being edited (a key of SECTIONS); None: every form, one after another.
+        self._section: str | None = None
+        self._kind: tuple[Any, ...] = ()
+
+    def async_show_form(self, *, step_id: str, **kwargs: Any) -> Any:
+        """Show a form; past the last one of the part being edited, save instead."""
+        if self._section and step_id not in SECTIONS[self._section]:
+            if self._kind_now() == self._kind:
+                return self._finish()
+            # Heated in another way: what follows depends on it, so it is all asked.
+            self._section = None
+        return super().async_show_form(step_id=step_id, **kwargs)
+
+    def _kind_now(self) -> tuple[Any, ...]:
+        """How the room is heated, as far as the forms after it depend on it."""
+        d = self._data
+        return (d[CONF_SOURCE], d.get(CONF_COMMAND_MODE), bool(_boost_on(d)))
 
     def _unit(self) -> str:
         """Unit the forms of this flow use."""
@@ -250,7 +304,49 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
         self._data = {**ROOM_DEFAULTS, **subentry.data, CONF_NAME: subentry.title}
         self._reconfigure = True
         self._subentry_id = subentry.subentry_id
+        self._second = bool(
+            self._data.get(CONF_FAST_CLIMATES) or self._data.get(CONF_FAST_SWITCHES)
+        )
+        self._kind = self._kind_now()
+        return self.async_show_menu(
+            step_id="reconfigure",
+            menu_options=[f"edit_{part}" for part in self._parts()] + ["edit_all"],
+        )
+
+    def _parts(self) -> list[str]:
+        """The parts of the room that have something to ask."""
+        d = self._data
+        options = self._get_entry().options
+        gt = d[CONF_SOURCE] == SOURCE_GT
+        on_source = (
+            bool(options.get(CONF_BOILER_ENTITY))
+            and bool(d.get(CONF_USE_HOUSE_SOURCE, True))
+            and not self._is_house_zone()
+        )
+        control = not gt and (
+            _is_on_off(d) or _boost_on(d) or bool(_thermostat_schema(d, self.hass).schema)
+        )
+        shown = {
+            "emitter": on_source,
+            "priority": on_source,
+            "second_heating": self._second,
+            "control": control,
+            "levels": not gt or bool(options.get(CONF_NEARBY_ZONES)),
+            "extras": any(self._extras_shown()),
+        }
+        return [part for part in SECTIONS if shown.get(part, True)]
+
+    async def async_step_edit_all(self, user_input: dict[str, Any] | None = None) -> Any:
+        """Every form of the room, one after another."""
         return await self.async_step_basics()
+
+    async def _edit(self, part: str) -> SubentryFlowResult:
+        """One part of the room."""
+        self._section = part
+        if part == "control":
+            return await self._to_control()
+        result: SubentryFlowResult = await getattr(self, f"async_step_{part}")()
+        return result
 
     async def async_step_basics(
         self, user_input: dict[str, Any] | None = None
@@ -462,6 +558,8 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> SubentryFlowResult:
         """Which rooms come first, also by the time of the day."""
+        if self._section in ("devices", "emitter"):
+            return await self._after_devices()  # a part of its own
         shown = user_input or self._data
         schema = vol.Schema(
             {
@@ -1256,3 +1354,18 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
                 room.forget_auto_returns()
             return self.async_update_and_abort(self._get_entry(), subentry, title=title, data=data)
         return self.async_create_entry(title=title, data=data)
+
+
+def _edit_step(part: str) -> Any:
+    """The menu choice that opens one part of a room."""
+
+    async def step(
+        self: RoomSubentryFlow, user_input: dict[str, Any] | None = None
+    ) -> SubentryFlowResult:
+        return await self._edit(part)
+
+    return step
+
+
+for _part in SECTIONS:
+    setattr(RoomSubentryFlow, f"async_step_edit_{_part}", _edit_step(_part))

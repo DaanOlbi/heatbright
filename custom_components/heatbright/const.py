@@ -81,6 +81,13 @@ CONF_SHOW_PEOPLE: Final = "show_people"
 CONF_SHOW_HOUSE_VALUES: Final = "show_house_values"
 CONF_SHOW_ROOM_LIGHT: Final = "show_room_light"
 CONF_SHOWN_BUTTONS: Final = "shown_buttons"
+# The look: the own style of HeatBright or the theme of Home Assistant, light or dark,
+# and the colour of the chosen buttons.
+CONF_LOOK: Final = "look"
+CONF_LOOK_MODE: Final = "look_mode"
+CONF_LOOK_ACCENT: Final = "look_accent"
+LOOKS: Final = ("heatbright", "home_assistant")
+LOOK_MODES: Final = ("auto", "light", "dark")
 HIDABLE_MODES: Final = (MODE_AWAY, MODE_VACATION, MODE_OFF, MODE_SUMMER)
 HOUSE_BUTTONS: Final = ("pause", "guests", "vacation", "reevaluate", "automatic")
 DISPLAY_KEYS: Final = (
@@ -89,6 +96,9 @@ DISPLAY_KEYS: Final = (
     CONF_SHOW_HOUSE_VALUES,
     CONF_SHOW_ROOM_LIGHT,
     CONF_SHOWN_BUTTONS,
+    CONF_LOOK,
+    CONF_LOOK_MODE,
+    CONF_LOOK_ACCENT,
 )
 
 # ---------------------------------------------------------------------------
@@ -318,6 +328,9 @@ HOUSE_DEFAULTS: Final = {
     CONF_SHOW_HOUSE_VALUES: True,
     CONF_SHOW_ROOM_LIGHT: False,
     CONF_SHOWN_BUTTONS: list(HOUSE_BUTTONS),
+    CONF_LOOK: LOOKS[0],
+    CONF_LOOK_MODE: LOOK_MODES[0],
+    CONF_LOOK_ACCENT: [254, 214, 9],
     CONF_CUTOFF_ENABLED: False,
     CONF_CUTOFF_TEMP: 18.0,
     CONF_CUTOFF_HYSTERESIS: 1.0,

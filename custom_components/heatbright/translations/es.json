@@ -488,6 +488,9 @@
       "display": {
         "title": "Visualización en el panel y la tarjeta",
         "data": {
+          "look": "Look",
+          "look_mode": "Light or dark",
+          "look_accent": "Colour of the chosen buttons",
           "shown_modes": "Botones de modo mostrados",
           "show_people": "Personas",
           "show_house_values": "Valores de la casa",
@@ -495,6 +498,9 @@
           "shown_buttons": "Botones mostrados"
         },
         "data_description": {
+          "look": "For the panel and every card. HeatBright has its own colours and letters; with Home Assistant they follow the theme of your dashboards.",
+          "look_mode": "Automatic follows Home Assistant. Only for the look of HeatBright.",
+          "look_accent": "Only for the look of HeatBright. The text on it turns black or white by itself.",
           "shown_modes": "Automático se muestra siempre, y también el modo activo aunque esté desmarcado. La entidad del modo conserva todos los modos, para las automatizaciones.",
           "show_people": "Las fotos de las personas junto a la presencia.",
           "show_house_values": "Exterior, temporada, demanda de calor y tiempo de calefacción.",
@@ -975,6 +981,23 @@
             "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
             "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
+        },
+        "reconfigure": {
+          "title": "Reconfigurar habitación",
+          "menu_options": {
+            "edit_basics": "Habitación",
+            "edit_devices": "Dispositivos",
+            "edit_emitter": "Heat output",
+            "edit_second_heating": "Second heating",
+            "edit_control": "Control de encendido / apagado",
+            "edit_priority": "Priority",
+            "edit_levels": "Niveles",
+            "edit_sensors": "Sensores",
+            "edit_windows": "Ventanas y puertas",
+            "edit_schedule": "Programación",
+            "edit_extras": "Extras",
+            "edit_all": "Everything, step by step"
+          }
         }
       },
       "abort": {
@@ -1454,6 +1477,19 @@
         "high": "High",
         "normal": "Normal",
         "low": "Low"
+      }
+    },
+    "look": {
+      "options": {
+        "heatbright": "HeatBright",
+        "home_assistant": "Home Assistant theme"
+      }
+    },
+    "look_mode": {
+      "options": {
+        "auto": "Automatic",
+        "light": "Light",
+        "dark": "Dark"
       }
     }
   },

@@ -9,6 +9,7 @@ from homeassistant.setup import async_setup_component
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_mock_service
 
+from tests.ha.room_form import edit_room
 from tests.ha.test_ha_devices import _house, _room, _tick, _unload
 
 E = "climate.trv"
@@ -973,7 +974,7 @@ async def test_reconfiguring_the_room_tries_its_trvs_in_heat_again(
     assert hass.states.get(E).state == "auto"
     subentry = next(iter(entry.subentries.values()))
     flow = hass.config_entries.subentries
-    result = await entry.start_subentry_reconfigure_flow(hass, subentry.subentry_id)
+    result = await edit_room(hass, entry, subentry.subentry_id)
     for _ in range(20):
         if result["type"] is not FlowResultType.FORM:
             break

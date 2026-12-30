@@ -1,16 +1,18 @@
-// The style of the small cards: colours from the theme of Home Assistant.
+// The style of the small cards: the look of HeatBright, or the theme of Home Assistant.
 
-export const SMALL_STYLE = `
+import { LOOK } from "../core/theme.js";
+
+export const SMALL_STYLE = `${LOOK}
   :host { --line: color-mix(in srgb, var(--primary-text-color) 12%, transparent);
     --soft: color-mix(in srgb, var(--primary-text-color) 5%, transparent);
     --surface: var(--ha-card-background, var(--card-background-color, #fff));
     --muted: color-mix(in srgb, var(--secondary-text-color) 80%, var(--primary-text-color));
-    --accent: var(--hb-accent-color, var(--primary-color));
+    --accent: var(--hb-accent-color, var(--primary-color)); --chosen: var(--hb-accent-color, var(--y)); --on-chosen: var(--on-y);
     --hot: var(--hb-heat-color, light-dark(#d9480f, #e76624));
     --other: var(--hb-blue-color, light-dark(#257de0, #338ced));
     /* An order, so one colour from strong to faint. */
     --p-high: var(--hot); --p-normal: color-mix(in srgb, var(--hot) 45%, var(--surface)); --p-low: color-mix(in srgb, var(--hot) 16%, var(--surface));
-    --round: min(var(--ha-card-border-radius, 12px), 10px);
+    --round: min(var(--ha-card-border-radius, 12px), var(--hr));
     display: block; color: var(--primary-text-color); font-variant-numeric: tabular-nums; }
   * { box-sizing: border-box; }
   ha-card { position: relative; display: flex; flex-direction: column; gap: 14px; padding: 16px; height: 100%; container-type: inline-size; }
@@ -47,6 +49,11 @@ export const SMALL_STYLE = `
   .switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
   .switch[aria-checked="true"] i { background: var(--accent); }
   .switch[aria-checked="true"] i::after { transform: translateX(14px); }
+  :host([own]:not([dark])) .switch[aria-checked="true"] i::after { background: var(--y); } :host([own][dark]) .switch[aria-checked="true"] i::after { background: #010101; }
+  :host([own]) .switch i, :host([own]) .switch i::after { border-radius: 3px; }
+  /* The mark of HeatBright over every card of the own look. */
+  :host([own]) ha-card::before { content: ""; position: absolute; top: -1px; left: 16px; width: 28px; height: 4px; background: var(--y); }
+  :host([own]) h2 { font-weight: 700; letter-spacing: -.02em; } :host([own]) .tile .v { font-weight: 700; letter-spacing: -.02em; }
 
   figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
   figcaption { font-size: .85em; font-weight: 600; color: var(--muted); }
@@ -88,7 +95,7 @@ export const SMALL_STYLE = `
   .edit { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; padding: 12px; border-radius: var(--round); background: var(--soft); }
   .seg { display: flex; flex-wrap: wrap; gap: 6px; }
   .b { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line); border-radius: var(--round); background: var(--surface); color: inherit; font: inherit; font-size: .88em; cursor: pointer; }
-  .b:hover { border-color: var(--muted); } .b[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--accent); font-weight: 600; } .b.main { background: var(--accent); border-color: var(--accent); color: var(--text-primary-color, #fff); font-weight: 600; } .b:disabled { opacity: .55; cursor: default; }
+  .b:hover { border-color: var(--muted); } .b[aria-pressed="true"] { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); font-weight: 600; } .b.main { background: var(--chosen); border-color: var(--chosen); color: var(--on-chosen); font-weight: 600; } .b:disabled { opacity: .55; cursor: default; }
   .slot { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
   input, select, textarea { font: inherit; font-size: .92em; min-height: 36px; padding: 5px 8px; border: 1px solid var(--line); border-radius: var(--round); background: var(--surface); color: inherit; min-width: 0; }
   .slot select { flex: 1; } textarea { width: 100%; min-height: 88px; }

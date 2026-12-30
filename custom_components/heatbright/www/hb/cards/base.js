@@ -2,6 +2,7 @@
 
 import { FormatMixin, esc, num } from "../core/format.js";
 import { HaMixin } from "../core/ha.js";
+import { applyLook } from "../core/theme.js";
 import { cardText } from "./texts.js";
 import { SMALL_STYLE } from "./style.js";
 
@@ -54,10 +55,11 @@ export class SmallCard extends HaMixin(FormatMixin(HTMLElement)) {
   set hass(hass) {
     this._hass = hass;
     this._housesMemo = null;
-    this.style.colorScheme = hass?.themes?.darkMode ? "dark" : "light";
+    const display = this._config ? this._state(this._house()?.entities?.presence)?.attributes?.display : null;
+    this.style.colorScheme = applyLook(this, display, hass).dark ? "dark" : "light";
     // A field being filled in is not drawn again under the fingers.
     if (["INPUT", "SELECT", "TEXTAREA"].includes(this.shadowRoot.activeElement?.tagName)) return;
-    const key = [Math.floor(Date.now() / 60000), hass?.language, hass?.themes?.darkMode]
+    const key = [Math.floor(Date.now() / 60000), hass?.language, hass?.themes?.darkMode, this.hasAttribute("own"), this.hasAttribute("dark")]
       .concat(this._watched().map((id) => `${id}:${hass.states[id]?.state}:${hass.states[id]?.last_updated}`))
       .join("|");
     if (key === this._lastKey) return;

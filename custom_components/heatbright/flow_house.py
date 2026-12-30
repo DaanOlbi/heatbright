@@ -48,6 +48,9 @@ from .const import (
     CONF_GUEST_EXPIRE_HOURS,
     CONF_HOME_RULE,
     CONF_KEEP_LAST_OPEN,
+    CONF_LOOK,
+    CONF_LOOK_ACCENT,
+    CONF_LOOK_MODE,
     CONF_MAX_TEMP,
     CONF_NEARBY_GEOMETRIC,
     CONF_NEARBY_ZONES,
@@ -124,6 +127,8 @@ from .const import (
     HOME_RULE_ANY,
     HOUSE_BUTTONS,
     HOUSE_DEFAULTS,
+    LOOK_MODES,
+    LOOKS,
     OVERRIDE_FIXED,
     OVERRIDE_HOURS_MAX,
     OVERRIDE_HOURS_MIN,
@@ -236,6 +241,9 @@ def _display_schema(v: dict[str, Any]) -> vol.Schema:
     d = HOUSE_DEFAULTS
     return vol.Schema(
         {
+            _req(CONF_LOOK, v, d): _select(list(LOOKS), CONF_LOOK),
+            _req(CONF_LOOK_MODE, v, d): _select(list(LOOK_MODES), CONF_LOOK_MODE),
+            _req(CONF_LOOK_ACCENT, v, d): selector.ColorRGBSelector(),
             _req(CONF_SHOWN_MODES, v, d): _checks(HIDABLE_MODES, CONF_SHOWN_MODES),
             _req(CONF_SHOW_PEOPLE, v, d): _bool(),
             _req(CONF_SHOW_HOUSE_VALUES, v, d): _bool(),

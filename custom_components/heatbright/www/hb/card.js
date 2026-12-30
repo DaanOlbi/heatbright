@@ -28,7 +28,7 @@ import { esc } from "./core/format.js";
 import { languageOf, TEXT } from "./core/i18n.js";
 import { STYLE } from "./core/style.js";
 
-const CARD_VERSION = "0.4.0";
+const CARD_VERSION = "0.5.0";
 
 class HeatBrightCard extends HbBase {
   /** Visual editor of the card (Home Assistant form). */
