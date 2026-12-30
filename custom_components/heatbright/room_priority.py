@@ -13,15 +13,16 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_PRIORITY,
+    CONF_PRIORITY_LOW_FROM,
     CONF_PRIORITY_SCHEDULE,
     CONF_PRIORITY_YIELD,
+    CONF_ROOM_YIELD,
     RULE_OPTIMAL_START,
     RULE_OVERRIDE,
 )
 from .priority import (
     HIGH,
     LOW,
-    LOW_STARTS_FROM,
     NEEDS_UNTIL,
     NORMAL,
     PRIORITIES,
@@ -101,9 +102,15 @@ class RoomPriority:
         """The room leaves the heat to a room of a higher priority."""
         return self.id in self.house.yielding_rooms
 
+    @property
+    def yield_degrees(self) -> float:
+        """How much the room gives way: its own setting, else the one of the house."""
+        own = self.config.get(CONF_ROOM_YIELD)
+        return float(self.house.options[CONF_PRIORITY_YIELD] if own is None else own)
+
     def _priority_offset(self) -> list[tuple[str, float]]:
         """How much lower the target is meanwhile."""
-        degrees = float(self.house.options.get(CONF_PRIORITY_YIELD) or 0)
+        degrees = self.yield_degrees
         return [(OFFSET_PRIORITY, -degrees)] if self.yields and degrees > 0 else []
 
     def _own_gap(self) -> float | None:
@@ -127,8 +134,8 @@ class RoomPriority:
 
     @property
     def can_yield(self) -> bool:
-        """The room has something to close (a valve or a relay)."""
-        return self.uses_house_source and not self.follows_source
+        """The room has something to close (a valve or a relay), and may give way."""
+        return self.uses_house_source and not self.follows_source and self.yield_degrees > 0
 
     def left_for_priority(self) -> bool:
         """A room of low priority does not start the heat source for itself yet.
@@ -140,7 +147,7 @@ class RoomPriority:
             self._low_starts = False
             return False
         gap = self._own_gap()
-        if gap is None or gap >= LOW_STARTS_FROM:
+        if gap is None or gap >= float(self.house.options[CONF_PRIORITY_LOW_FROM]):
             self._low_starts = True
         elif gap <= NEEDS_UNTIL:
             self._low_starts = False

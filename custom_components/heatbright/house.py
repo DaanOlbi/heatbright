@@ -31,6 +31,7 @@ from homeassistant.util import dt as dt_util
 from .const import (
     CONF_BOILER_ENTITY,
     CONF_CALENDAR,
+    CONF_DEGREE_DAY_BASE,
     CONF_GAS_SENSOR,
     CONF_OUTDOOR_SENSOR,
     CONF_OVERRIDE_SCOPE,
@@ -413,7 +414,12 @@ class House(HousePresence, HouseCalendar, HouseWeather, HouseSource, HouseAlerts
         now = dt_util.utcnow()
         today = dt_util.as_local(now).date()
         self.gas.observe(
-            now, today, self.heat_source_state()[1], self.outdoor_now, self.planner_active
+            now,
+            today,
+            self.heat_source_state()[1],
+            self.outdoor_now,
+            self.planner_active,
+            float(self.options[CONF_DEGREE_DAY_BASE]),
         )
         entity_id = self.options.get(CONF_GAS_SENSOR)
         state = self.hass.states.get(entity_id) if entity_id else None

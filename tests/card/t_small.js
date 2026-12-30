@@ -127,7 +127,7 @@ test("every small card: listed, with a form, every text in Dutch, no sideways sc
     const r = await p.evaluate((x) => {
       const c = card.shadowRoot.querySelector("ha-card"); c.style.display = "flex";
       const form = customElements.get(`heatbright-${x}-card`).getConfigForm();
-      return { listed: customCards.filter((k) => k.type === `heatbright-${x}-card`).length, labels: form.schema.every((f) => form.computeLabel(f)), wide: c.scrollWidth > c.clientWidth + 1 };
+      return { listed: customCards.filter((k) => k.type === `heatbright-${x}-card`).length, labels: form.schema.flatMap((f) => f.schema || [f]).every((f) => f.selector && !form.computeLabel(f).startsWith("ed_")), wide: c.scrollWidth > c.clientWidth + 1 };
     }, n);
     eq(r, { listed: 1, labels: true, wide: false }, n);
   }
@@ -136,4 +136,33 @@ test("every small card: listed, with a form, every text in Dutch, no sideways sc
 test("no HeatBright house", async (p) => {
   await p.evaluate(() => { mountSmall("gas", {}, {}); const h = makeHass({ lang: "nl" }); h.states = {}; card.hass = h; });
   await has(p, "Geen HeatBright-huis gevonden");
+});
+test("status: the order, the cold limit and the parts are chosen", async (p) => {
+  await show(p, "status", { sort: "priority", cold_from: 1, show_boiler: false, show_presence: false, show_title: false });
+  eq(await p.evaluate(() => [...card.shadowRoot.querySelectorAll(".r .n")].map((e) => e.textContent)), ["Leefruimte", "Bureau <b>x</b>", "Badkamer", "Slaapkamer"]);
+  const t = await text(p);
+  ok(t.includes("Buiten") && !t.includes("Ketel") && !t.includes("Aanwezigheid") && !t.includes("Verwarming"), t);
+  await p.evaluate(([h]) => mountSmall("status", { cold_from: 1, sort: "name" }, h), [{ lang: "nl", ...house() }]);
+  await has(p, "1 ruimte onder haar doel");
+});
+test("boiler: burning hours in the chart; without the other parts", async (p) => {
+  await show(p, "boiler", { chart: "hours", show_switch: false, show_values: false, show_table: false, show_rooms: false });
+  await has(p, "Branduren per dag");
+  const t = await text(p);
+  ok(!/Slimme starts|Starts vandaag|Vragen warmte|tabel/.test(t), t);
+});
+test("gas: only the chart, without hot water", async (p) => {
+  await show(p, "gas", { show_other: false, show_values: false, show_compare: false, show_table: false });
+  ok(!/Warm water|vandaag|graaddag|tabel/.test(await text(p)), await text(p));
+  eq(await p.evaluate(() => card.shadowRoot.querySelectorAll(".c-other").length), 0);
+});
+test("priority: own times for a night room", async (p) => {
+  await show(p, "priority", { day_start: "06:30:00", night_start: "20:15", rest_level: "low" });
+  await click(p, '[data-room="r3"]'); await click(p, '[data-value="tpl_night"]'); await click(p, '[data-action="save"]');
+  eq((await services(p)).at(-1).data.schedule, "06:30 low, 20:15 high");
+});
+test("priority: only to look at", async (p) => {
+  await show(p, "priority", { editable: false, show_day: false, show_temperature: false });
+  eq(await p.evaluate(() => [card.shadowRoot.querySelectorAll("button, .strip").length, card.shadowRoot.querySelectorAll('[role="link"]').length]), [0, 4]);
+  ok(!(await text(p)).includes("20.1"));
 });

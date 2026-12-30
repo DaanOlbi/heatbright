@@ -27,6 +27,7 @@ from .const import (
     CONF_PRIORITY,
     CONF_PRIORITY_SCHEDULE,
     CONF_PROFILE_DAYS,
+    CONF_ROOM_YIELD,
     CONF_SCHEDULE,
     CONF_SCHEDULE_SOURCE,
     CONF_SECONDARY_SOURCE,
@@ -168,7 +169,7 @@ def _remove_old_entities(hass: HomeAssistant, entry: ConfigEntry) -> None:
 
 
 _SCHEDULE_KEYS = (CONF_SCHEDULE, CONF_PROFILE_DAYS)
-_PRIORITY_KEYS = (CONF_PRIORITY, CONF_PRIORITY_SCHEDULE)
+_PRIORITY_KEYS = (CONF_PRIORITY, CONF_PRIORITY_SCHEDULE, CONF_ROOM_YIELD)
 
 
 def _snapshot(entry: ConfigEntry) -> tuple:
@@ -199,7 +200,7 @@ async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> Non
             room = house.rooms.get(sid)
             if room is not None:
                 for key in _PRIORITY_KEYS:
-                    room.config[key] = sub.data.get(key, ROOM_DEFAULTS[key])
+                    room.config[key] = sub.data.get(key, ROOM_DEFAULTS.get(key))
                 room.apply_priorities()
             if room is not None and any(
                 sub.data.get(key) != room.config.get(key) for key in _SCHEDULE_KEYS

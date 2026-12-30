@@ -19,14 +19,6 @@ from .learning import ThermalModel, _q_after
 
 # Step of the predictions over many hours (minutes).
 STEP = 10
-# How far ahead a floor is planned (minutes), and how far ahead a call of a floor
-# may be left to the sun.
-HORIZON = 12 * 60
-SUN_HORIZON = 5 * 60
-# °C a floor may fall below its band while the sun is awaited.
-SUN_DROP = 0.2
-# A floor filled now stays a store only this long before a warmer level (minutes).
-PREHEAT_LIMIT = 4 * 60
 # Minutes of heating a floor is taken to get when it is filled.
 FILL_MINUTES = 30
 
@@ -38,6 +30,20 @@ REASON_RUNNING = "running"
 REASON_OFF = "off"  # no bundling set
 
 At = Callable[[float], float | None]
+
+
+@dataclass(frozen=True, slots=True)
+class FloorTuning:
+    """How a floor is planned (the fine tuning of the house)."""
+
+    # How far ahead (minutes).
+    horizon: int = 12 * 60
+    # A floor filled now stays a store only this long before a warmer level (minutes).
+    early: int = 4 * 60
+    # How far ahead a call may be left to the sun (minutes; 0: never).
+    sun_horizon: int = 5 * 60
+    # °C a floor may fall below its band while the sun is awaited.
+    sun_drop: float = 0.2
 
 
 @dataclass(slots=True)
@@ -67,6 +73,7 @@ def decide_start(
     store_power: float,
     min_load: float,
     max_wait: timedelta,
+    share: float = 0.5,
 ) -> Start:
     """Start now, or wait for more rooms."""
     calls = list(calls)
@@ -81,10 +88,10 @@ def decide_start(
         return Start(True, REASON_URGENT)
     load = sum(call.power for call in calls)
     # The run lasts as long as the calls do: a store alone does not make a small
-    # call worth a start, so at least half of the heat is asked for.
+    # call worth a start, so at least a part of the heat (``share``) is asked for.
     if load >= min_load:
         return Start(True, REASON_LOAD)
-    if load >= min_load / 2 and load + store_power >= min_load:
+    if load >= min_load * share and load + store_power >= min_load:
         return Start(True, REASON_STORE)
     until = min(call.since + max_wait * call.wait for call in calls)
     if now >= until:
@@ -132,26 +139,27 @@ def floor_outlook(
     target_at: Callable[[float], float],
     outdoor: At,
     sun: At | None,
+    tuning: FloorTuning = FloorTuning(),  # noqa: B008 - frozen
 ) -> FloorOutlook:
     """Plan a floor with its learned model, the schedule, the forecast and the sun."""
     target = target_at(0)
     # A warmer level soon: the floor may be filled towards it already, no earlier than
     # the time it needs anyway (its inertia), so a bedroom is not warm all night.
-    ahead = int(min(PREHEAT_LIMIT, max(STEP, 2 * model.tau)))
+    ahead = int(min(tuning.early, max(STEP, 2 * model.tau)))
     aim = max(target, *(target_at(m) for m in range(0, ahead + 1, STEP)))
     ceiling = aim + store
     if not model.learned:
         # Nothing known yet: only the last tenths below the target.
         return FloorOutlook(indoor < target, indoor < target, False, target)
-    alone = free_run(model, indoor, q, outdoor, sun, HORIZON)
+    alone = free_run(model, indoor, q, outdoor, sun, tuning.horizon)
     needs = any(t < target_at(m) - hysteresis for m, t in alone)
-    filled = free_run(model, indoor, q, outdoor, sun, HORIZON // 2, FILL_MINUTES)
+    filled = free_run(model, indoor, q, outdoor, sun, tuning.horizon // 2, FILL_MINUTES)
     can_store = indoor < ceiling and max(t for _, t in filled) <= ceiling
     sun_helps = False
-    soon = [(m, t) for m, t in alone if m <= SUN_HORIZON]
+    soon = [(m, t) for m, t in alone if m <= tuning.sun_horizon]
     if sun is not None and model.s:
         # Never too cold on the way, and back at the target of that moment by itself.
-        sun_helps = all(t >= target_at(m) - hysteresis - SUN_DROP for m, t in soon) and any(
+        sun_helps = all(t >= target_at(m) - hysteresis - tuning.sun_drop for m, t in soon) and any(
             t >= target_at(m) for m, t in soon
         )
     return FloorOutlook(needs, can_store, sun_helps, ceiling)

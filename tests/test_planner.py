@@ -42,10 +42,20 @@ def test_urgent_running_and_no_bundling():
     assert _start([], store=20.0).run is False
 
 
-def _outlook(indoor, outdoor=0.0, sun=None, s=0.0, target=lambda _m: 21.0, learned=True):
+def _outlook(indoor, outdoor=0.0, sun=None, s=0.0, target=lambda _m: 21.0, learned=True, **tuning):
     # Rises 0.5 °C/h at full heat, falls 0.3 °C/h at 0 °C outside.
     model = learning.ThermalModel(h=0.8, k=0.3 / 21, s=s, tau=60.0, learned=learned)
-    return planner.floor_outlook(model, indoor, 0.0, 0.3, 0.4, target, lambda _m: outdoor, sun)
+    return planner.floor_outlook(
+        model,
+        indoor,
+        0.0,
+        0.3,
+        0.4,
+        target,
+        lambda _m: outdoor,
+        sun,
+        planner.FloorTuning(**tuning),
+    )
 
 
 def test_floor_takes_heat_only_when_it_needs_it_later():
@@ -76,3 +86,21 @@ def test_nothing_learned_yet_never_above_the_target():
     outlook = _outlook(20.9, learned=False)
     assert (outlook.needs_heat, outlook.can_store, outlook.ceiling) == (True, True, 21.0)
     assert not _outlook(21.0, learned=False).can_store
+
+
+def test_the_fine_tuning():
+    # Falls 0.3 °C/h: 0.6 °C above its band is gone after two hours, not after one.
+    assert _outlook(21.2).needs_heat
+    assert not _outlook(21.2, horizon=60).needs_heat
+    soon = {"target": lambda m: 21.0 if m >= 60 else 18.0}
+    assert _outlook(18.0, **soon, early=0).ceiling == 18.4
+    # Not left to the sun at all, or longer in the cold for it.
+    bright = {"sun": lambda _m: 1.0, "s": 1.0}
+    assert not _outlook(20.65, **bright, sun_horizon=0).sun_helps
+    assert not _outlook(20.0, **bright).sun_helps
+    assert _outlook(20.0, **bright, sun_drop=1.0).sun_helps
+    # The rooms must ask for more, or for nothing, before floors take the rest.
+    calls = [planner.Call("a", 2.0, NOW)]
+    wait = timedelta(minutes=60)
+    assert not planner.decide_start(NOW, False, calls, 9.0, 6.0, wait).run
+    assert planner.decide_start(NOW, False, calls, 9.0, 6.0, wait, 0.3).reason == "store"

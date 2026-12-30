@@ -35,6 +35,13 @@ export const CARD_TEXT = {
     text_hint: "This schedule has its own times per weekday. One line per day, e.g. mon: 22:00 high, 07:00 low",
     edit_room: "Change the priority of {room}", saved: "Saved", time: "Time", priority: "Priority", same_time: "Two times are the same.",
     ed_title: "Title", ed_house: "House (its Presence sensor; empty = the first)", ed_rooms: "Rooms (Decision sensors; empty = all)", ed_max: "Rooms shown at most", ed_days: "Days in the chart", ed_price: "Gas price per m³ (optional)",
+    hours_day: "Burning hours per day",
+    ed_sort: "Order of the rooms", ed_sort_cold: "Coldest first", ed_sort_name: "By name", ed_sort_priority: "By priority", ed_sort_own: "As in the list above",
+    ed_cold_from: "Cold from this far below the target (°)", ed_chart: "Chart", ed_chart_starts: "Starts per day", ed_chart_hours: "Burning hours per day",
+    ed_day_start: "Day begins at (for Day room and Night room)", ed_night_start: "Night begins at", ed_rest_level: "Priority for the rest of the day", ed_rest_level_normal: "Normal", ed_rest_level_low: "Low",
+    ed_show_title: "Title", ed_show_boiler: "Boiler", ed_show_outdoor: "Outdoor temperature", ed_show_presence: "Presence", ed_show_rooms: "Rooms", ed_show_switch: "Switch for the smart starts",
+    ed_show_why: "Why the boiler waits", ed_show_values: "Values of today and the mean", ed_show_chart: "Chart", ed_show_table: "Table", ed_show_other: "Hot water and cooking", ed_show_compare: "Comparison with and without smart starts",
+    ed_show_temperature: "Temperature", ed_show_day: "The day as a strip", ed_editable: "Change priorities on the card",
   },
   nl: {
     status_title: "Verwarming", boiler_title: "Ketel", gas_title: "Gas", priority_title: "Prioriteiten",
@@ -68,6 +75,13 @@ export const CARD_TEXT = {
     text_hint: "Dit schema heeft eigen tijden per weekdag. Eén regel per dag, bijvoorbeeld mon: 22:00 high, 07:00 low",
     edit_room: "Prioriteit van {room} aanpassen", saved: "Opgeslagen", time: "Tijdstip", priority: "Prioriteit", same_time: "Twee tijdstippen zijn gelijk.",
     ed_title: "Titel", ed_house: "Huis (de sensor Aanwezigheid; leeg = het eerste)", ed_rooms: "Ruimtes (Beslissing-sensoren; leeg = alle)", ed_max: "Hoogstens zoveel ruimtes tonen", ed_days: "Dagen in de grafiek", ed_price: "Gasprijs per m³ (niet verplicht)",
+    hours_day: "Branduren per dag",
+    ed_sort: "Volgorde van de ruimtes", ed_sort_cold: "Koudste eerst", ed_sort_name: "Op naam", ed_sort_priority: "Op prioriteit", ed_sort_own: "Zoals in de lijst hierboven",
+    ed_cold_from: "Te koud vanaf zoveel onder het doel (°)", ed_chart: "Grafiek", ed_chart_starts: "Starts per dag", ed_chart_hours: "Branduren per dag",
+    ed_day_start: "Dag begint om (voor Dagruimte en Nachtruimte)", ed_night_start: "Nacht begint om", ed_rest_level: "Prioriteit voor de rest van de dag", ed_rest_level_normal: "Normaal", ed_rest_level_low: "Laag",
+    ed_show_title: "Titel", ed_show_boiler: "Ketel", ed_show_outdoor: "Buitentemperatuur", ed_show_presence: "Aanwezigheid", ed_show_rooms: "Ruimtes", ed_show_switch: "Schakelaar voor de slimme starts",
+    ed_show_why: "Waarom de ketel wacht", ed_show_values: "Waarden van vandaag en het gemiddelde", ed_show_chart: "Grafiek", ed_show_table: "Tabel", ed_show_other: "Warm water en koken", ed_show_compare: "Vergelijking met en zonder slimme starts",
+    ed_show_temperature: "Temperatuur", ed_show_day: "De dag als strook", ed_editable: "Prioriteiten aanpassen op de kaart",
   },
 };
 

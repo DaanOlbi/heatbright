@@ -56,6 +56,16 @@ Huis → Instellingen → Warmtebron:
 - **Langste wachttijd op andere kamers**: standaard 60 minuten.
 - **Meteen starten vanaf zoveel onder het doel**: standaard 0,6 °C.
 
+Onder **Fijnregeling van de slimme starts** staan de waarden voor vloeren en zon. De standaardwaarden passen voor de meeste huizen:
+
+| Instelling | Standaard |
+|---|---|
+| Deel van de warmtevraag dat kamers zelf moeten vragen | 50 % |
+| Vloeren vooruit plannen | 12 uur |
+| Een vloer hoogstens zo vroeg vullen voor een warmer niveau | 4 uur |
+| Op de zon wachten | 5 uur (0 = niet) |
+| Extra afkoeling van een vloer terwijl ze op de zon wacht | 0,2 °C |
+
 De schakelaar **Slimme ketelregeling** zet dit tijdelijk uit, om dagen met en zonder te vergelijken.
 
 ## Kamer instellen
@@ -99,7 +109,7 @@ Een regel zonder naam geldt elke dag. `workday`, `weekend` en `mon` tot `sun` ge
 | Normaal | Zoals zonder prioriteiten. |
 | Laag | Warmt mee op als de ketel toch draait. Start hem pas zelf vanaf 1 °C onder het doel. |
 
-Wijken betekent: het doel ligt tijdelijk 0,5 °C lager (Huis → Instellingen → Warmtebron, 0 = uit), hoogstens 3 uur. Een kamer wijkt alleen als de andere kamers samen nog genoeg warmte opnemen voor de ketel. Vorstbeveiliging en een handmatige wijziging wijken nooit. Een prioriteit verandert het temperatuurschema niet. Een kamer die met optimale start vroeger begint te verwarmen, krijgt dan al de prioriteit van het moment waarop ze warm moet zijn.
+Wijken betekent: het doel ligt tijdelijk 0,5 °C lager en hoogstens 3 uur. Een kamer wijkt alleen als de andere kamers samen nog genoeg warmte opnemen voor de ketel. Vorstbeveiliging en een handmatige wijziging wijken nooit. De getallen hierboven zijn standaardwaarden: pas ze aan onder Huis → Instellingen → **Gewicht van de prioriteiten**. Bij de kamer zelf stel je in hoeveel zij wijkt (0 = nooit). Een prioriteit verandert het temperatuurschema niet. Een kamer die met optimale start vroeger begint te verwarmen, krijgt dan al de prioriteit van het moment waarop ze warm moet zijn.
 
 Gebruik voor een leefruimte met vloerverwarming 's nachts liever **normaal** dan **laag**: een vloer die 's nachts verder afkoelt, haalt dat overdag bij vriesweer moeilijk in.
 
@@ -115,11 +125,20 @@ Alle kaarten komen mee met de integratie en staan in de kaartkiezer van het dash
 | Gas | `custom:heatbright-gas-card` | gas per dag, per graaddag met en zonder slimme starts, kosten als je `price` invult |
 | Prioriteiten | `custom:heatbright-priority-card` | wie nu voorrang krijgt, de dag van elke kamer, en aanpassen |
 
-Opties: `title`, `house` (sensor Aanwezigheid van het huis, bij meer dan één huis), `rooms`, `max_rooms` (overzicht), `days` (ketel en gas) en `price` (gas, per m³). De ketelkaart heeft een ingestelde ketel nodig, de gaskaart een gasmeter. De vier kleine kaarten zijn er in het Nederlands en het Engels.
+Alles is in de visuele editor in te stellen: titel, huis, ruimtes en per onderdeel of het getoond wordt.
+
+| Kaart | Eigen opties |
+|---|---|
+| Overzicht | `sort` (`cold`, `name`, `priority`, `own`), `cold_from` (0,5°), `max_rooms` (5), `show_boiler`, `show_outdoor`, `show_presence`, `show_rooms` |
+| Ketel | `chart` (`starts`, `hours`), `days` (14), `show_switch`, `show_why`, `show_rooms`, `show_values`, `show_chart`, `show_table` |
+| Gas | `price` (per m³), `days` (14), `show_values`, `show_chart`, `show_other`, `show_compare`, `show_table` |
+| Prioriteiten | `day_start` (07:00), `night_start` (22:00), `rest_level` (`normal`, `low`), `show_temperature`, `show_day`, `editable` |
+
+Voor alle vier: `title`, `show_title`, `house` (sensor Aanwezigheid, bij meer dan één huis) en, bij overzicht en prioriteiten, `rooms`. De ketelkaart heeft een ingestelde ketel nodig, de gaskaart een gasmeter. De vier kleine kaarten zijn er in het Nederlands en het Engels.
 
 ## Gasverbruik
 
-Kies onder Energie de gasmeterstand. Gas dat verbruikt wordt terwijl de ketel niet verwarmt (warm water, koken) wordt apart geteld. De digitale meter geeft de gasstand hoogstens om de 5 minuten door, dus warm water tijdens het verwarmen telt mee als verwarming. **Gas per graaddag** haalt het weer eruit, zodat je weken kunt vergelijken.
+Kies onder Energie de gasmeterstand. Gas dat verbruikt wordt terwijl de ketel niet verwarmt (warm water, koken) wordt apart geteld. De digitale meter geeft de gasstand hoogstens om de 5 minuten door, dus warm water tijdens het verwarmen telt mee als verwarming. **Gas per graaddag** haalt het weer eruit, zodat je weken kunt vergelijken. De grens voor de graaddagen is instelbaar (standaard 16,5 °C).
 
 ## Veiligheid
 

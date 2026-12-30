@@ -37,7 +37,10 @@ from .const import (
     CONF_CUTOFF_HYSTERESIS,
     CONF_CUTOFF_TEMP,
     CONF_DAY_BOUNDARY,
+    CONF_DEGREE_DAY_BASE,
     CONF_DEPARTURE_DELAY,
+    CONF_FLOOR_EARLY_HOURS,
+    CONF_FLOOR_HOURS,
     CONF_FORECAST_ENABLED,
     CONF_FORECAST_HOURS,
     CONF_FROST_TEMP,
@@ -67,6 +70,11 @@ from .const import (
     CONF_PRICE_LOW_ENTITY,
     CONF_PRICE_LOW_OFFSET,
     CONF_PRICE_SENSOR,
+    CONF_PRIORITY_FROM,
+    CONF_PRIORITY_HIGH_DROP,
+    CONF_PRIORITY_HIGH_WAIT,
+    CONF_PRIORITY_HOURS,
+    CONF_PRIORITY_LOW_FROM,
     CONF_PRIORITY_YIELD,
     CONF_PROXIMITY_DIRECTION,
     CONF_PROXIMITY_DISTANCE,
@@ -94,6 +102,9 @@ from .const import (
     CONF_SOURCE_CRITERION,
     CONF_SOURCE_CRITERION_ENTITY,
     CONF_SOURCE_SWITCH_MINUTES,
+    CONF_STORE_SHARE,
+    CONF_SUN_DROP,
+    CONF_SUN_HOURS,
     CONF_SWITCHES,
     CONF_TEMP_SENSORS,
     CONF_TRAVEL_TIME,
@@ -335,7 +346,38 @@ def _energy_details(v: dict[str, Any]) -> vol.Schema:
     if v.get(CONF_PV_SENSOR):
         fields[_req(CONF_PV_THRESHOLD, v, d)] = _number(0, 100000, 10, "W")
         fields[_req(CONF_PV_OFFSET, v, d)] = _number(-3, 3, 0.1, "°C")
+    if v.get(CONF_GAS_SENSOR):
+        fields[_req(CONF_DEGREE_DAY_BASE, v, d)] = _number(10, 22, 0.5, "°C")
     return vol.Schema(fields)
+
+
+def _priorities_schema(v: dict[str, Any]) -> vol.Schema:
+    """How much a priority weighs."""
+    d = HOUSE_DEFAULTS
+    return vol.Schema(
+        {
+            _req(CONF_PRIORITY_YIELD, v, d): _number(0, 3, 0.1, "°C"),
+            _req(CONF_PRIORITY_FROM, v, d): _number(0.2, 3, 0.1, "°C"),
+            _req(CONF_PRIORITY_HOURS, v, d): _number(0.5, 24, 0.5, "h"),
+            _req(CONF_PRIORITY_HIGH_WAIT, v, d): _number(0, 100, 5, "%"),
+            _req(CONF_PRIORITY_HIGH_DROP, v, d): _number(25, 100, 5, "%"),
+            _req(CONF_PRIORITY_LOW_FROM, v, d): _number(0.3, 5, 0.1, "°C"),
+        }
+    )
+
+
+def _tuning_schema(v: dict[str, Any]) -> vol.Schema:
+    """The fine tuning of the smart starts: floors as a store, the sun."""
+    d = HOUSE_DEFAULTS
+    return vol.Schema(
+        {
+            _req(CONF_STORE_SHARE, v, d): _number(0, 100, 5, "%"),
+            _req(CONF_FLOOR_HOURS, v, d): _number(2, 24, 1, "h"),
+            _req(CONF_FLOOR_EARLY_HOURS, v, d): _number(0, 12, 0.5, "h"),
+            _req(CONF_SUN_HOURS, v, d): _number(0, 12, 0.5, "h"),
+            _req(CONF_SUN_DROP, v, d): _number(0, 2, 0.1, "°C"),
+        }
+    )
 
 
 SOURCE_DOMAINS = ["switch", "climate", "input_boolean"]
@@ -408,7 +450,6 @@ def _boiler_details(
         fields[_req(CONF_BOILER_MIN_LOAD, v, d)] = _number(0, 50, 0.1, "kW")
         fields[_req(CONF_BUNDLE_WAIT, v, d)] = _number(0, 240, 5, "min")
         fields[_req(CONF_BUNDLE_DROP, v, d)] = _number(0.3, 3, 0.1, "°C")
-        fields[_req(CONF_PRIORITY_YIELD, v, d)] = _number(0, 1.5, 0.1, "°C")
         if trv_rooms:
             # Only TRV rooms of the heat source are kept open.
             fields[_req(CONF_KEEP_LAST_OPEN, v, d)] = _bool()

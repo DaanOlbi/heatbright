@@ -84,7 +84,9 @@ from .flow_house import (
     _notify_targets,
     _presence_details,
     _presence_schema,
+    _priorities_schema,
     _source_details,
+    _tuning_schema,
     _weather_choice_errors,
     _weather_details,
     _weather_errors,
@@ -246,12 +248,18 @@ class AdvancedClimateOptionsFlow(_UnitForms, _HouseHeatingSteps, OptionsFlow):
             "weather",
             "energy",
             "boiler",
+            "tuning",
+            "priorities",
             "behavior",
             "alerts",
             "display",
         ]
         if self._whole_house_starts_source():
             menu.remove("boiler")  # the whole house starts the boiler itself
+        if not self.config_entry.options.get(CONF_BOILER_ENTITY):
+            # They divide the heat of a heat source.
+            menu.remove("tuning")
+            menu.remove("priorities")
         return self.async_show_menu(step_id="init", menu_options=menu)
 
     def _house_zone(self) -> ConfigSubentry | None:
@@ -467,6 +475,22 @@ class AdvancedClimateOptionsFlow(_UnitForms, _HouseHeatingSteps, OptionsFlow):
     ) -> ConfigFlowResult:
         """Thresholds and adjustments of the chosen sensors."""
         return self._second("energy_details", _energy_details(self._pending_values), user_input)
+
+    async def async_step_priorities(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """How much the priorities of the rooms weigh."""
+        schema = _priorities_schema(self._values)
+        if user_input is not None:
+            return self._save(schema, user_input)
+        return self.async_show_form(step_id="priorities", data_schema=schema)
+
+    async def async_step_tuning(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        """The fine tuning of the smart starts."""
+        schema = _tuning_schema(self._values)
+        if user_input is not None:
+            return self._save(schema, user_input)
+        return self.async_show_form(step_id="tuning", data_schema=schema)
 
     def _room_options(self) -> list[selector.SelectOptionDict]:
         """Rooms of the house that may start its heat source (for Rooms needed)."""

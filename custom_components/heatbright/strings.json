@@ -140,6 +140,8 @@
           "weather": "Weather and season",
           "energy": "Energy",
           "boiler": "Heat source and heat demand",
+          "tuning": "Fine tuning of the smart starts",
+          "priorities": "Weight of the priorities",
           "behavior": "Manual changes, vacation and limits",
           "alerts": "Alerts",
           "display": "Display in the panel and the card"
@@ -390,7 +392,8 @@
           "price_low_entity": "Low price up to (entity)",
           "price_low_offset": "Adjustment at low price",
           "pv_threshold": "Surplus from",
-          "pv_offset": "Adjustment with surplus"
+          "pv_offset": "Adjustment with surplus",
+          "degree_day_base": "Degree days from"
         },
         "data_description": {
           "price_high": "At or above this price the high-price adjustment is applied.",
@@ -400,7 +403,8 @@
           "price_low_entity": "Optional: an entity (a template sensor, an input_number) whose value is the low price, used instead of the fixed one and followed when it changes. While it has no value, no price adjustment.",
           "price_low_offset": "Usually positive, e.g. +1° while energy is cheap (electric heating, heat pump).",
           "pv_threshold": "Surplus from which the adjustment is applied.",
-          "pv_offset": "Degrees added while there is surplus (e.g. +1)."
+          "pv_offset": "Degrees added while there is surplus (e.g. +1).",
+          "degree_day_base": "Heating is taken to be needed below this daily outdoor temperature. 16.5 °C is usual in Belgium; lower for a well insulated house. A change counts from now on."
         }
       },
       "boiler_details": {
@@ -416,8 +420,7 @@
           "source_criterion": "Automatic choice of the source",
           "boiler_min_load": "Least heat for a start",
           "bundle_wait_minutes": "Longest wait for other rooms",
-          "bundle_max_drop": "Start at once below the target by",
-          "priority_yield": "Rooms of a lower priority give way by"
+          "bundle_max_drop": "Start at once below the target by"
         },
         "data_description": {
           "boiler_min_rooms": "How many rooms must ask for heat to start it. 1 = any room. Secondary rooms (Can start the house heat source off) do not count.",
@@ -430,8 +433,7 @@
           "source_criterion": "What chooses the secondary source in Automatic: PV surplus (the PV sensor is above its threshold, in Energy), Cold outside (below a temperature, in the next step), Cheap power (the price is at or below its low limit, in Energy), Your own entity (an on / off entity you choose: on = the secondary source). Only what the house has set up is listed. None (default): no Automatic, the source is chosen by hand or by an automation. With PV surplus, use the production of the panels or a surplus that includes the heat pump: an export sensor drops as soon as the heat pump starts, and the sources would switch back and forth.",
           "boiler_min_load": "Switches the smart boiler control on. The boiler starts once the rooms that ask can take this much heat together; floors that need heat later today take the rest. Fill in the smallest power of the boiler (kW, in its manual). 0 (default) = off: every call starts the boiler.",
           "bundle_wait_minutes": "After this time the boiler starts anyway, also for one small room.",
-          "bundle_max_drop": "A room this far below its target does not wait. Frost protection, a manual change and an optimal start never wait.",
-          "priority_yield": "While a room of a higher priority is 0.5 °C or more below its target, the target of the others is this much lower, so the heat goes there first. At most 3 hours in a row, and only as long as the remaining rooms take enough heat for the boiler. 0 = never."
+          "bundle_max_drop": "A room this far below its target does not wait. Frost protection, a manual change and an optimal start never wait."
         }
       },
       "boiler_circuits": {
@@ -498,6 +500,44 @@
           "show_house_values": "Outdoor, season, heat demand and heating time.",
           "show_room_light": "A light in the corner of an open room, by its temperature: blue at the coldest level it uses, white halfway, orange at the warmest.",
           "shown_buttons": "A button that is on (pause, guests, a vacation set) is shown even when it is unticked, so it can be seen and stopped."
+        }
+      },
+      "priorities": {
+        "title": "Weight of the priorities",
+        "description": "What high and low priority do in this house. The priority of a room itself, and its schedule, are in the settings of the room and in the priority card. Frost protection and a manual change never give way.",
+        "data": {
+          "priority_yield": "Other rooms give way by",
+          "priority_from": "A room gets priority from below its target by",
+          "priority_hours": "Others give way at most",
+          "priority_high_wait": "High: waits for other rooms",
+          "priority_high_drop": "High: starts the boiler sooner",
+          "priority_low_from": "Low: starts the boiler itself from below its target by"
+        },
+        "data_description": {
+          "priority_yield": "While a room of a higher priority is cold, the target of the others is this much lower, so the heat goes there first. Only as long as the remaining rooms take enough heat for the boiler. 0 = never. A room can have its own value.",
+          "priority_from": "From this far below its target, until it is almost warm.",
+          "priority_hours": "Against a room that does not get warm, e.g. by a valve that is stuck.",
+          "priority_high_wait": "Part of the longest wait for other rooms. 0 = never waits, 100 = as a normal room.",
+          "priority_high_drop": "Part of 'Start at once below the target by' (Heat source). 100 = as a normal room.",
+          "priority_low_from": "Until then it only takes heat while the boiler runs for other rooms."
+        }
+      },
+      "tuning": {
+        "title": "Fine tuning of the smart starts",
+        "description": "For floors that store heat, and for the sun. The defaults suit most houses. Used while the smart boiler control is on.",
+        "data": {
+          "store_share": "Rooms must ask for at least",
+          "floor_hours": "Plan floors ahead",
+          "floor_early_hours": "Fill a floor early at most",
+          "sun_hours": "Wait for the sun",
+          "sun_drop": "A floor may cool further meanwhile by"
+        },
+        "data_description": {
+          "store_share": "Part of the least heat for a start that rooms must ask for before floors may take the rest. Higher = longer runs, more waiting.",
+          "floor_hours": "A floor that needs heat within this time takes it while the boiler runs anyway. Longer suits a heavy screed.",
+          "floor_early_hours": "How long before a warmer level of the schedule a floor may already be filled for it. 0 = not before.",
+          "sun_hours": "A cool floor that the sun will warm by itself within this time does not start the boiler. 0 = do not count on the sun. Needs a weather entity.",
+          "sun_drop": "Below its usual margin, while it waits for the sun."
         }
       }
     },
@@ -909,7 +949,8 @@
             "fast_uses_source": "Heats from the heat source of the house",
             "fast_role": "Task",
             "fast_min_outdoor": "Alone from this outdoor temperature on",
-            "fast_below": "Help from this far below the target"
+            "fast_below": "Help from this far below the target",
+            "fast_rest": "Radiator valves rest below the target by"
           },
           "data_description": {
             "fast_climates": "Radiator valves or an air conditioner. Their setting is overwritten while they heat. An air conditioner that cools, or that you turned on yourself, is left alone.",
@@ -917,19 +958,22 @@
             "fast_uses_source": "On for radiators on the boiler: they start it too. Off for an air conditioner or an electric heater.",
             "fast_role": "Helping: only while the room is too far below its target. First: when it is mild outside it heats the room alone, and the boiler starts for this room only when that falls short.",
             "fast_min_outdoor": "Only for the task First. Below it the second heating only helps. Needs an outdoor temperature in the house settings.",
-            "fast_below": "Until the room is almost at its target again. Needs a temperature sensor in the room."
+            "fast_below": "Until the room is almost at its target again. Needs a temperature sensor in the room.",
+            "fast_rest": "While they do not help they are set this much lower, so they still heat when the first heating fails. Only for a second heating on the heat source of the house."
           }
         },
         "priority": {
           "title": "Priority",
-          "description": "Which room comes first when there is not enough heat for all of them. High: starts the boiler sooner, and warmer rooms of a lower priority leave it the heat. Low: takes heat while the boiler runs for others, and starts it for itself only from 1 °C below its target. {error}",
+          "description": "Which room comes first when there is not enough heat for all of them. High: starts the boiler sooner, and warmer rooms of a lower priority leave it the heat. Low: takes heat while the boiler runs for others, and starts it for itself only when it is clearly cold. {error}",
           "data": {
             "priority": "Priority",
-            "priority_schedule": "Schedule of the priority"
+            "priority_schedule": "Schedule of the priority",
+            "room_priority_yield": "Gives way by"
           },
           "data_description": {
             "priority": "Applies when the schedule below is empty.",
-            "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 low`. Living room: `07:00 high, 22:00 low`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 low` (workday, weekend, mon … sun). Easier to edit in the priority card."
+            "priority_schedule": "Times with high, normal or low. Bedroom: `22:00 high, 07:00 normal`. Living room: `07:00 high, 22:00 normal`. For other days add a line, e.g. `weekend: 23:00 high, 09:00 normal` (workday, weekend, mon … sun). Easier to edit in the priority card.",
+            "room_priority_yield": "How much lower the target of this room is while a room of a higher priority is cold. Empty = as set for the house. 0 = this room never gives way."
           }
         }
       },

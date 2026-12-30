@@ -36,6 +36,7 @@ from .const import (
     CONF_FAST_BELOW,
     CONF_FAST_CLIMATES,
     CONF_FAST_MIN_OUTDOOR,
+    CONF_FAST_REST,
     CONF_FAST_ROLE,
     CONF_FAST_SWITCHES,
     CONF_FAST_USES_SOURCE,
@@ -73,6 +74,7 @@ from .const import (
     CONF_ROOM_PICTURE,
     CONF_ROOM_PICTURE_MEDIA,
     CONF_ROOM_USERS,
+    CONF_ROOM_YIELD,
     CONF_SCHEDULE,
     CONF_SCHEDULE_HELPER,
     CONF_SCHEDULE_SOURCE,
@@ -468,6 +470,8 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
                     CONF_PRIORITY_SCHEDULE,
                     description={"suggested_value": shown.get(CONF_PRIORITY_SCHEDULE) or ""},
                 ): _text(multiline=True),
+                # Empty: as the house.
+                _opt(CONF_ROOM_YIELD, user_input or self._shown()): _number(0, 3, 0.1, "°C"),
             }
         )
         errors: dict[str, str] = {}
@@ -479,8 +483,8 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
                 errors[CONF_PRIORITY_SCHEDULE] = "invalid_schedule"
                 placeholders["error"] = str(err)
             else:
-                self._data[CONF_PRIORITY] = user_input[CONF_PRIORITY]
-                self._data[CONF_PRIORITY_SCHEDULE] = format_priorities(parsed)
+                values = {**user_input, CONF_PRIORITY_SCHEDULE: format_priorities(parsed)}
+                self._data = _merge(self._data, schema, self._kept(values))
                 return await self._after_devices()
         return self.async_show_form(
             step_id="priority",
@@ -509,6 +513,8 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
             )
             fields[_req(CONF_FAST_MIN_OUTDOOR, shown, ROOM_DEFAULTS)] = _number(-15, 20, 0.5, "°C")
         fields[_req(CONF_FAST_BELOW, shown, ROOM_DEFAULTS)] = _number(0.3, 3, 0.1, "°C")
+        if on_source:
+            fields[_req(CONF_FAST_REST, shown, ROOM_DEFAULTS)] = _number(0.5, 10, 0.5, "°C")
         schema = vol.Schema(fields)
         errors: dict[str, str] = {}
         placeholders: dict[str, str] = {"entity": "", "owner": ""}

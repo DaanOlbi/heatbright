@@ -46,7 +46,13 @@ class GasTracker:
         return self.days[key]
 
     def observe(
-        self, now: datetime, today: date, running: bool | None, outdoor: float | None, smart: bool
+        self,
+        now: datetime,
+        today: date,
+        running: bool | None,
+        outdoor: float | None,
+        smart: bool,
+        base: float = DEGREE_DAY_BASE,
     ) -> None:
         """Account the time since the last look, and a start of the heat source."""
         record = self.day(today)
@@ -58,7 +64,7 @@ class GasTracker:
                     record["burn_s"] += seconds
                 if outdoor is not None:
                     record["seconds"] += seconds
-                    record["degree_s"] += max(0.0, DEGREE_DAY_BASE - outdoor) * seconds
+                    record["degree_s"] += max(0.0, base - outdoor) * seconds
                 if smart:
                     record["smart_s"] += seconds
         if running and self.running is False:

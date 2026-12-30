@@ -105,8 +105,18 @@ export class SmallCard extends HaMixin(FormatMixin(HTMLElement)) {
     return num(target) === null || num(now) === null ? null : num(target) - num(now);
   }
 
+  /** A part of the card is shown (each has its switch; on when not set). */
+  _on(name) {
+    return this._config[name] !== false;
+  }
+
+  /** A room is cold from this far below its target (°, half a degree when not set). */
+  _coldFrom() {
+    return num(this._config.cold_from) ?? 0.5;
+  }
+
   _titleHtml(key, extra = "") {
-    const title = this._config.title ?? this._c(key);
+    const title = this._on("show_title") ? this._config.title || this._c(key) : "";
     return title || extra ? `<div class="head">${title ? `<h2>${esc(title)}</h2>` : ""}${extra}</div>` : "";
   }
 
@@ -253,9 +263,24 @@ export const formOf = (fields) => () => {
     days: { default: 14, selector: { number: { min: 3, max: 31, mode: "slider" } } },
     price: { selector: { number: { min: 0, max: 10, step: "any", mode: "box" } } },
   };
-  const labels = { title: "ed_title", house: "ed_house", rooms: "ed_rooms", max_rooms: "ed_max", days: "ed_days", price: "ed_price" };
+  const choice = (name, values) => ({
+    default: values[0],
+    selector: { select: { mode: "dropdown", options: values.map((value) => ({ value, label: cardText(hass, `ed_${name}_${value}`) })) } },
+  });
+  Object.assign(all, {
+    cold_from: { default: 0.5, selector: { number: { min: 0.1, max: 3, step: 0.1, mode: "box" } } },
+    sort: choice("sort", ["cold", "name", "priority", "own"]),
+    chart: choice("chart", ["starts", "hours"]),
+    rest_level: choice("rest_level", ["normal", "low"]),
+    day_start: { default: "07:00", selector: { time: { no_second: true } } },
+    night_start: { default: "22:00", selector: { time: { no_second: true } } },
+  });
+  const labels = { max_rooms: "ed_max" };
+  const field = (name) => (name.startsWith("show_") || name === "editable" ? { name, default: true, selector: { boolean: {} } } : { name, ...all[name] });
+  const switches = fields.filter((name) => !all[name]);
   return {
-    schema: fields.map((name) => ({ name, ...all[name] })),
-    computeLabel: (field) => cardText(hass, labels[field.name]),
+    // The switches of what is shown together, in a grid.
+    schema: [...fields.filter((name) => all[name]).map(field), { type: "grid", name: "", schema: switches.map(field) }],
+    computeLabel: (f) => cardText(hass, labels[f.name] || `ed_${f.name}`),
   };
 };

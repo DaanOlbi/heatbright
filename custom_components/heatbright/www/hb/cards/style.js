@@ -29,6 +29,7 @@ export const SMALL_STYLE = `
   .state b { font-size: 1.15em; font-weight: 600; }
   .state p { font-size: .9em; color: var(--muted); }
   .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(104px, 1fr)); gap: 8px; }
+  .tiles:not(:has(*)) { display: none; }
   .tile { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; padding: 10px 12px; border-radius: var(--round); background: var(--soft); min-width: 0; }
   .tile .k { font-size: .8em; color: var(--muted); }
   .tile .v { font-size: 1.25em; font-weight: 600; overflow-wrap: anywhere; }

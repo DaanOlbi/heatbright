@@ -143,3 +143,60 @@ async def test_heating_early_has_the_priority_of_the_time_it_heats_for(hass, fre
     bath.priority_choice = "low"
     assert bath.working_priority == "low"
     await _unload(hass, entry)
+
+
+async def test_the_weight_of_the_priorities(hass, freezer) -> None:
+    """How much, from when and how long the others give way are settings of the house."""
+    entry, trvs = await _setup(
+        hass,
+        freezer,
+        boiler_min_load=0.0,
+        priority_yield=1.0,
+        priority_from=1.5,
+        priority_hours=1.0,
+    )
+    office, bath = _room(entry, "Office"), _room(entry, "Bath")
+    own = office.target_temperature
+    await _choose(hass, "bath", "high")
+    trvs.report("climate.bath", "heating", bath.target_temperature - 1.2)
+    await _ticks(hass, freezer, 3)
+    assert not entry.runtime_data.yielding_rooms
+    trvs.report("climate.bath", "heating", bath.target_temperature - 1.6)
+    await _ticks(hass, freezer, 3)
+    assert office.target_temperature == own - 1.0
+    await _ticks(hass, freezer, 65)
+    assert not entry.runtime_data.yielding_rooms and office.target_temperature == own
+    await _unload(hass, entry)
+
+
+async def test_a_room_has_its_own_way_of_giving_way(hass, freezer) -> None:
+    entry, trvs = await _setup(hass, freezer, boiler_min_load=0.0)
+    office, bath = _room(entry, "Office"), _room(entry, "Bath")
+    own = office.target_temperature
+    sub = entry.subentries[office.id]
+    await _choose(hass, "bath", "high")
+    for degrees, lower in ((0.0, 0.0), (1.2, 1.2)):
+        hass.config_entries.async_update_subentry(
+            entry, sub, data={**sub.data, "room_priority_yield": degrees}
+        )
+        await hass.async_block_till_done()
+        # In place: the same room, not a reload.
+        assert _room(entry, "Office") is office
+        trvs.report("climate.bath", "heating", bath.target_temperature - 0.8)
+        await _ticks(hass, freezer, 3)
+        assert office.target_temperature == pytest.approx(own - lower)
+    await _unload(hass, entry)
+
+
+async def test_when_low_and_high_priority_start_the_boiler(hass, freezer) -> None:
+    entry, trvs = await _setup(hass, freezer, priority_low_from=0.5, priority_high_wait=100)
+    await _choose(hass, "bath", "high")
+    _call(entry, trvs, "Bath", 0.35)
+    await _ticks(hass, freezer, 40)
+    assert not _on(hass, BOILER)  # waits as a normal room
+    await _choose(hass, "bath", "low")
+    bath = _room(entry, "Bath")
+    assert bath.left_for_priority()
+    _call(entry, trvs, "Bath", 0.55)
+    assert not bath.left_for_priority()
+    await _unload(hass, entry)

@@ -18,13 +18,19 @@ from .const import (
     CONF_FAST_BELOW,
     CONF_FAST_CLIMATES,
     CONF_FAST_MIN_OUTDOOR,
+    CONF_FAST_REST,
     CONF_FAST_ROLE,
     CONF_FAST_SWITCHES,
     CONF_FAST_USES_SOURCE,
+    CONF_FLOOR_EARLY_HOURS,
+    CONF_FLOOR_HOURS,
     CONF_HEAT_POWER,
     CONF_HYSTERESIS,
     CONF_PASSIVE_POWER,
+    CONF_PRIORITY_HIGH_DROP,
     CONF_STORE_DEGREES,
+    CONF_SUN_DROP,
+    CONF_SUN_HOURS,
     EMITTER_POWER,
     FAST_ROLE_FIRST,
     RULE_MODE_OFF,
@@ -41,8 +47,7 @@ from .const import (
     SOURCE_SWITCH,
 )
 from .engine import KIND_OFF
-from .planner import FloorOutlook, floor_outlook
-from .priority import HIGH_DROP
+from .planner import FloorOutlook, FloorTuning, floor_outlook
 from .util import as_list, climate_temp, from_celsius, heat_mode, system_unit, valid
 
 if TYPE_CHECKING:
@@ -50,8 +55,6 @@ if TYPE_CHECKING:
 
 # The second heating helps until this close to the target (°C).
 FAST_OFF = 0.1
-# Radiator valves rest this far below the target: they still help when the floor fails.
-FAST_REST = 2.0
 # A radiator valve that does not take the value is not asked again sooner.
 FAST_RETRY = timedelta(minutes=10)
 
@@ -91,7 +94,7 @@ class RoomFloor:
             base = self.level_temp(self.schedule_state.preset)
             if self.rule == RULE_OPTIMAL_START and self.schedule_state.next_preset:
                 base = self.level_temp(self.schedule_state.next_preset)
-            for item in self.plan(now)[1:]:
+            for item in self.plan(now, max(12.0, float(self.house.options[CONF_FLOOR_HOURS])))[1:]:
                 level = self.level_temp(item["preset"])
                 if level is None or base is None:
                     continue
@@ -121,6 +124,7 @@ class RoomFloor:
             or self.other_heat is not None
         ):
             return None
+        options = self.house.options
         return floor_outlook(
             self.learner.model,
             self.current_temp,
@@ -130,6 +134,12 @@ class RoomFloor:
             self._target_ahead(now),
             self.house.outdoor_at(now),
             self.house.sun_ahead(now),
+            FloorTuning(
+                int(float(options[CONF_FLOOR_HOURS]) * 60),
+                int(float(options[CONF_FLOOR_EARLY_HOURS]) * 60),
+                int(float(options[CONF_SUN_HOURS]) * 60),
+                float(options[CONF_SUN_DROP]),
+            ),
         )
 
     @property
@@ -170,7 +180,8 @@ class RoomFloor:
         if self.fast_on and self.fast_uses_source:
             return True
         gap = self.temperature_gap()
-        return gap is None or gap >= max_drop * (HIGH_DROP if self.is_first else 1.0)
+        high = float(self.house.options[CONF_PRIORITY_HIGH_DROP])
+        return gap is None or gap >= max_drop * (high / 100 if self.is_first else 1.0)
 
     # -- the second heating of a room ---------------------------------------
     @property
@@ -238,6 +249,8 @@ class RoomFloor:
             self.fast_on = False
             return
         off = self._fast_off()
+        # Radiator valves rest this far below the target: they still help when the floor fails.
+        rest = float(self.config[CONF_FAST_REST])
         gap = None if off else self.temperature_gap()
         first = self.fast_first
         if gap is None or gap <= (-FAST_OFF if first else FAST_OFF):
@@ -257,7 +270,7 @@ class RoomFloor:
                 elif self.fast_on:
                     wanted = self.max_temp()
                 else:
-                    wanted = max(self.frost_temp(), self.target_temperature - FAST_REST)
+                    wanted = max(self.frost_temp(), self.target_temperature - rest)
                 await self._async_fast_climate(entity_id, state, wanted, now)
             elif self.fast_on:
                 self.fast_started.add(entity_id)

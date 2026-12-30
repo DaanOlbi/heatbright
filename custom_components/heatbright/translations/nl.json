@@ -140,6 +140,8 @@
           "weather": "Weer en stookseizoen",
           "energy": "Energie",
           "boiler": "Warmtebron en warmtevraag",
+          "tuning": "Fijnregeling van de slimme starts",
+          "priorities": "Gewicht van de prioriteiten",
           "behavior": "Handmatige wijzigingen, vakantie en grenzen",
           "alerts": "Meldingen",
           "display": "Weergave in het paneel en de kaart"
@@ -390,7 +392,8 @@
           "price_low_entity": "Lage prijs tot (entiteit)",
           "price_low_offset": "Aanpassing bij lage prijs",
           "pv_threshold": "Overschot vanaf",
-          "pv_offset": "Aanpassing bij overschot"
+          "pv_offset": "Aanpassing bij overschot",
+          "degree_day_base": "Graaddagen vanaf"
         },
         "data_description": {
           "price_high": "Vanaf deze prijs geldt de aanpassing voor een hoge prijs.",
@@ -400,7 +403,8 @@
           "price_low_entity": "Optioneel: een entiteit (een template-sensor, een input_number) waarvan de waarde de lage prijs is; gebruikt in plaats van de vaste waarde en gevolgd als die verandert. Zolang ze geen waarde heeft, geen prijsaanpassing.",
           "price_low_offset": "Meestal positief, bijv. +1° zolang energie goedkoop is (elektrische verwarming, warmtepomp).",
           "pv_threshold": "Overschot vanaf wanneer de aanpassing geldt.",
-          "pv_offset": "Graden die worden opgeteld zolang er overschot is (bijv. +1)."
+          "pv_offset": "Graden die worden opgeteld zolang er overschot is (bijv. +1).",
+          "degree_day_base": "Onder deze buitentemperatuur telt een dag als verwarmingsdag. 16,5 °C is gebruikelijk in België; lager voor een goed geïsoleerde woning. Een wijziging telt vanaf nu."
         }
       },
       "boiler_details": {
@@ -416,8 +420,7 @@
           "source_criterion": "Automatische keuze van de bron",
           "boiler_min_load": "Minimale warmtevraag voor een start",
           "bundle_wait_minutes": "Langste wachttijd op andere kamers",
-          "bundle_max_drop": "Meteen starten vanaf zoveel onder het doel",
-          "priority_yield": "Kamers met lagere prioriteit wijken met"
+          "bundle_max_drop": "Meteen starten vanaf zoveel onder het doel"
         },
         "data_description": {
           "boiler_min_rooms": "Hoeveel kamers om warmte moeten vragen om hem te starten. 1 = elke kamer. Bijkamers (Kan de warmtebron van het huis starten uit) tellen niet mee.",
@@ -430,8 +433,7 @@
           "source_criterion": "Wat in Automatisch de tweede bron kiest: Zonnestroomoverschot (de PV-sensor ligt boven zijn drempel, bij Energie), Koud buiten (onder een temperatuur, in de volgende stap), Goedkope stroom (de prijs is hooguit zijn ondergrens, bij Energie), Eigen entiteit (een aan/uit-entiteit naar keuze: aan = de tweede bron). Alleen wat in het huis is ingesteld staat erbij. Geen (standaard): geen Automatisch, de bron wordt met de hand of met een automatisering gekozen. Gebruik bij zonnestroomoverschot de opbrengst van de panelen of een overschot inclusief de warmtepomp: een terugleversensor daalt zodra de warmtepomp start, en de bronnen zouden heen en weer wisselen.",
           "boiler_min_load": "Zet de slimme ketelregeling aan. De ketel start zodra de kamers die warmte vragen samen zoveel warmte kunnen opnemen; vloeren die later op de dag warmte nodig hebben, nemen de rest. Vul het kleinste vermogen van de ketel in (kW, staat in de handleiding). 0 (standaard) = uit: elke vraag start de ketel.",
           "bundle_wait_minutes": "Na deze tijd start de ketel toch, ook voor één kleine kamer.",
-          "bundle_max_drop": "Een kamer die zoveel onder haar doel zit, wacht niet. Vorstbeveiliging, een handmatige wijziging en een optimale start wachten nooit.",
-          "priority_yield": "Zolang een kamer met een hogere prioriteit 0,5 °C of meer onder haar doel zit, ligt het doel van de andere zoveel lager, zodat de warmte eerst daarheen gaat. Hoogstens 3 uur na elkaar, en alleen als de overblijvende kamers genoeg warmte opnemen voor de ketel. 0 = nooit."
+          "bundle_max_drop": "Een kamer die zoveel onder haar doel zit, wacht niet. Vorstbeveiliging, een handmatige wijziging en een optimale start wachten nooit."
         }
       },
       "boiler_circuits": {
@@ -498,6 +500,44 @@
           "show_house_values": "Buiten, seizoen, warmtevraag en verwarmingstijd.",
           "show_room_light": "Een licht in de hoek van een geopende kamer, naar de temperatuur: blauw bij het koudste gebruikte niveau, wit halverwege, oranje bij het warmste.",
           "shown_buttons": "Een knop die aan staat (pauze, gasten, een ingestelde vakantie) wordt ook zonder vinkje getoond, zodat hij te zien is en uitgezet kan worden."
+        }
+      },
+      "priorities": {
+        "title": "Gewicht van de prioriteiten",
+        "description": "Wat hoge en lage prioriteit in dit huis doen. De prioriteit van een kamer en haar schema stel je in bij de kamer of op de prioriteitenkaart. Vorstbeveiliging en een handmatige wijziging wijken nooit.",
+        "data": {
+          "priority_yield": "Andere kamers wijken met",
+          "priority_from": "Een kamer krijgt voorrang vanaf zoveel onder haar doel",
+          "priority_hours": "Andere kamers wijken hoogstens",
+          "priority_high_wait": "Hoog: wacht op andere kamers",
+          "priority_high_drop": "Hoog: start de ketel vroeger",
+          "priority_low_from": "Laag: start de ketel zelf vanaf zoveel onder haar doel"
+        },
+        "data_description": {
+          "priority_yield": "Zolang een kamer met een hogere prioriteit te koud is, ligt het doel van de andere zoveel lager, zodat de warmte eerst daarheen gaat. Alleen als de overige kamers genoeg warmte opnemen voor de ketel. 0 = nooit. Een kamer kan een eigen waarde hebben.",
+          "priority_from": "Vanaf zoveel onder haar doel, tot ze bijna warm is.",
+          "priority_hours": "Voor een kamer die niet warm raakt, bijvoorbeeld door een kraan die vastzit.",
+          "priority_high_wait": "Deel van de langste wachttijd op andere kamers. 0 = wacht nooit, 100 = zoals een normale kamer.",
+          "priority_high_drop": "Deel van 'Meteen starten vanaf zoveel onder het doel' (Warmtebron). 100 = zoals een normale kamer.",
+          "priority_low_from": "Tot dan neemt ze alleen warmte op als de ketel voor andere kamers draait."
+        }
+      },
+      "tuning": {
+        "title": "Fijnregeling van de slimme starts",
+        "description": "Voor vloeren die warmte opslaan en voor de zon. De standaardwaarden passen voor de meeste huizen. Geldt zolang de slimme ketelregeling aan staat.",
+        "data": {
+          "store_share": "Kamers moeten minstens vragen",
+          "floor_hours": "Vloeren vooruit plannen",
+          "floor_early_hours": "Een vloer hoogstens zo vroeg vullen",
+          "sun_hours": "Op de zon wachten",
+          "sun_drop": "Een vloer mag intussen verder afkoelen met"
+        },
+        "data_description": {
+          "store_share": "Deel van de minimale warmtevraag dat kamers zelf moeten vragen voor vloeren de rest mogen opnemen. Hoger = langere beurten, meer wachten.",
+          "floor_hours": "Een vloer die binnen deze tijd warmte nodig heeft, neemt ze op terwijl de ketel toch draait. Langer past bij een zware chape.",
+          "floor_early_hours": "Hoelang voor een warmer niveau in het schema een vloer daarvoor al gevuld mag worden. 0 = niet vooraf.",
+          "sun_hours": "Een koele vloer die de zon binnen deze tijd vanzelf opwarmt, start de ketel niet. 0 = niet op de zon rekenen. Heeft een weer-entiteit nodig.",
+          "sun_drop": "Onder haar gewone marge, terwijl ze op de zon wacht."
         }
       }
     },
@@ -909,7 +949,8 @@
             "fast_uses_source": "Verwarmt via de warmtebron van het huis",
             "fast_role": "Taak",
             "fast_min_outdoor": "Alleen vanaf deze buitentemperatuur",
-            "fast_below": "Bijspringen vanaf zoveel onder het doel"
+            "fast_below": "Bijspringen vanaf zoveel onder het doel",
+            "fast_rest": "Radiatorkranen rusten onder het doel met"
           },
           "data_description": {
             "fast_climates": "Radiatorkranen of een airco. Wat erop ingesteld staat, wordt overschreven zolang ze verwarmen. Een airco die koelt of die je zelf aanzette, blijft ongemoeid.",
@@ -917,19 +958,22 @@
             "fast_uses_source": "Aan voor radiatoren op de ketel: die laten de ketel ook starten. Uit voor een airco of een elektrische verwarming.",
             "fast_role": "Bijspringen: alleen zolang de kamer te ver onder haar doel zit. Eerst: bij zacht weer verwarmt ze de kamer alleen, en start de ketel voor deze kamer pas als dat niet volstaat.",
             "fast_min_outdoor": "Alleen voor de taak Eerst. Is het kouder, dan springt de tweede verwarming alleen bij. Heeft een buitentemperatuur in de huisinstellingen nodig.",
-            "fast_below": "Tot de kamer bijna weer op haar doel zit. Heeft een temperatuursensor in de kamer nodig."
+            "fast_below": "Tot de kamer bijna weer op haar doel zit. Heeft een temperatuursensor in de kamer nodig.",
+            "fast_rest": "Zolang ze niet bijspringen, staan ze zoveel lager. Zo verwarmen ze toch als de eerste verwarming uitvalt. Alleen voor een tweede verwarming op de warmtebron van het huis."
           }
         },
         "priority": {
           "title": "Prioriteit",
-          "description": "Welke kamer voorgaat als er niet genoeg warmte is voor allemaal. Hoog: laat de ketel vroeger starten, en warmere kamers met een lagere prioriteit laten haar de warmte. Laag: neemt warmte op terwijl de ketel voor andere kamers draait, en start hem zelf pas vanaf 1 °C onder haar doel. {error}",
+          "description": "Welke kamer voorgaat als er niet genoeg warmte is voor allemaal. Hoog: laat de ketel vroeger starten, en warmere kamers met een lagere prioriteit laten haar de warmte. Laag: neemt warmte op terwijl de ketel voor andere kamers draait, en start hem zelf pas als ze duidelijk te koud is. {error}",
           "data": {
             "priority": "Prioriteit",
-            "priority_schedule": "Schema van de prioriteit"
+            "priority_schedule": "Schema van de prioriteit",
+            "room_priority_yield": "Wijkt met"
           },
           "data_description": {
             "priority": "Geldt als het schema hieronder leeg is.",
-            "priority_schedule": "Uren met hoog, normaal of laag. Slaapkamer: `22:00 hoog, 07:00 laag`. Leefruimte: `07:00 hoog, 22:00 laag`. Voor andere dagen zet je er een regel bij, bv. `weekend: 23:00 hoog, 09:00 laag` (workday, weekend, mon … sun). Makkelijker aan te passen in de prioriteitenkaart."
+            "priority_schedule": "Uren met hoog, normaal of laag. Slaapkamer: `22:00 hoog, 07:00 normaal`. Leefruimte: `07:00 hoog, 22:00 normaal`. Voor andere dagen zet je er een regel bij, bv. `weekend: 23:00 hoog, 09:00 normaal` (workday, weekend, mon … sun). Makkelijker aan te passen in de prioriteitenkaart.",
+            "room_priority_yield": "Hoeveel lager het doel van deze kamer ligt zolang een kamer met een hogere prioriteit te koud is. Leeg = zoals ingesteld voor het huis. 0 = deze kamer wijkt nooit."
           }
         }
       },

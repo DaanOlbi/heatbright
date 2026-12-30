@@ -34,14 +34,10 @@ _WORDS = {"hoog": HIGH, "normaal": NORMAL, "laag": LOW}
 ALL_DAYS = "all"
 DAY_NAMES = (ALL_DAYS, "workday", "weekend", *WEEKDAYS)
 
-# A room gets priority from this far below its target (°C), until it is this close.
+# A room gets priority from this far below its target (°C; the house may set another
+# one), until it is this close.
 NEEDS_FROM = 0.5
 NEEDS_UNTIL = 0.1
-# A room of low priority starts the heat source for itself only from this far below (°C).
-LOW_STARTS_FROM = 1.0
-# The part of the longest wait, and of the largest drop, a room of high priority has.
-HIGH_WAIT = 0.25
-HIGH_DROP = 0.75
 
 IsWorkday = Callable[[date], bool]
 
@@ -139,12 +135,12 @@ class Claim:
     fixed: bool = False  # never yields (a manual change, frost protection)
 
 
-def needing(claims: Iterable[Claim], before: set[str]) -> set[str]:
+def needing(claims: Iterable[Claim], before: set[str], needs_from: float = NEEDS_FROM) -> set[str]:
     """The rooms clearly below their target, until they are almost there."""
     return {
         c.room
         for c in claims
-        if c.gap is not None and c.gap >= (NEEDS_UNTIL if c.room in before else NEEDS_FROM)
+        if c.gap is not None and c.gap >= (NEEDS_UNTIL if c.room in before else needs_from)
     }
 
 

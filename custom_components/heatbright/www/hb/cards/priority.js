@@ -4,15 +4,9 @@ import { esc, hhmm, toMinutes } from "../core/format.js";
 import { RANK, SmallCard, formOf } from "./base.js";
 
 const LEVELS = ["high", "normal", "low"];
-// "Normal" for the rest of the day: "low" lets a slow floor cool too far.
-const TEMPLATES = {
-  tpl_night: [["07:00", "normal"], ["22:00", "high"]],
-  tpl_day: [["07:00", "high"], ["22:00", "normal"]],
-};
-const slots = (list) => list.map(([time, priority]) => ({ time, priority }));
 
 export class PriorityCard extends SmallCard {
-  static getConfigForm = formOf(["title", "house", "rooms"]);
+  static getConfigForm = formOf(["title", "house", "rooms", "day_start", "night_start", "rest_level", "show_title", "show_temperature", "show_day", "editable"]);
 
   getGridOptions() {
     return { columns: 12, min_columns: 6 };
@@ -42,7 +36,8 @@ export class PriorityCard extends SmallCard {
   _room(r, first, waiting) {
     const a = r.attributes;
     const id = a.room_id;
-    const open = this._edit?.id === id;
+    const edit = this._on("editable");
+    const open = edit && this._edit?.id === id;
     const notes = [];
     if (a.priority_yields) notes.push(this._c("yields"));
     else if (waiting.includes(a.room_name)) notes.push(this._c("waits"));
@@ -53,11 +48,15 @@ export class PriorityCard extends SmallCard {
       const next = this._levelAfter(a);
       notes.push(next ? this._c("from_then", { priority: this._c(next).toLocaleLowerCase(this._lang()), time: at }) : this._c("until_short", { time: at }));
     }
-    const now = a.current_temperature == null ? "–" : this._temp(a.current_temperature);
-    return `<div class="room"><button class="open" data-action="open" data-room="${esc(id)}" data-f="open-${esc(id)}" aria-expanded="${open}" aria-label="${esc(this._c("edit_room", { room: a.room_name }))}">
+    const now = !this._on("show_temperature") ? "" : a.current_temperature == null ? "–" : this._temp(a.current_temperature);
+    const tag = edit ? "button" : "div";
+    const press = edit
+      ? `data-action="open" data-room="${esc(id)}" data-f="open-${esc(id)}" aria-expanded="${open}" aria-label="${esc(this._c("edit_room", { room: a.room_name }))}"`
+      : this._more(a.entities?.decision, a.room_name);
+    return `<div class="room"><${tag} class="open" ${press}>
         <span class="n"><b>${esc(a.room_name)}</b><small>${esc(notes.join(" · "))}</small></span>
-        <span>${esc(now)}</span>${this._icon(open ? "chevron-up" : "chevron-down")}</button>
-      ${this._strip(a)}${open ? this._editor(a) : ""}</div>`;
+        <span>${esc(now)}</span>${edit ? this._icon(open ? "chevron-up" : "chevron-down") : ""}</${tag}>
+      ${this._on("show_day") ? this._strip(a) : ""}${open ? this._editor(a) : ""}</div>`;
   }
 
   /** The priority that starts at the next change. */
@@ -88,6 +87,19 @@ export class PriorityCard extends SmallCard {
   }
 
   // ------------------------------------------------------------------ editor
+  /** The times of a night or a day room, by the settings of the card. */
+  _template(name) {
+    const time = (key, usual) => (/^\d{1,2}:\d{2}/.test(this._config[key] || "") ? hhmm(toMinutes(this._config[key])) : usual);
+    // "Normal" for the rest of the day unless set: "low" lets a slow floor cool too far.
+    const rest = this._config.rest_level === "low" ? "low" : "normal";
+    const night = name === "tpl_night";
+    if (name === "tpl_none") return [];
+    return [
+      { time: time("day_start", "07:00"), priority: night ? rest : "high" },
+      { time: time("night_start", "22:00"), priority: night ? "high" : rest },
+    ].sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
+  }
+
   _start(a) {
     const s = a.priority_schedule || {};
     const names = Object.keys(s);
@@ -160,7 +172,7 @@ export class PriorityCard extends SmallCard {
     } else if (action === "cancel") this._edit = null;
     else if (action === "base") d.base = value;
     else if (action === "template") {
-      for (const key of Object.keys(d.days)) d.days[key] = slots(TEMPLATES[value] || []);
+      for (const key of Object.keys(d.days)) d.days[key] = this._template(value);
     } else if (action === "remove") d.days[day].splice(i, 1);
     else if (action === "add") {
       const list = d.days[day];

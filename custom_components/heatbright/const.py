@@ -214,6 +214,22 @@ CONF_BUNDLE_WAIT: Final = "bundle_wait_minutes"
 # °C the rooms of a lower priority leave to a cold room of a higher one (0: none).
 CONF_PRIORITY_YIELD: Final = "priority_yield"
 CONF_BUNDLE_DROP: Final = "bundle_max_drop"
+# The fine tuning of the priorities.
+CONF_PRIORITY_FROM: Final = "priority_from"  # °C below its target a room gets priority
+CONF_PRIORITY_HOURS: Final = "priority_hours"  # the others give way so long at most
+CONF_PRIORITY_HIGH_WAIT: Final = "priority_high_wait"  # % of the longest wait
+CONF_PRIORITY_HIGH_DROP: Final = "priority_high_drop"  # % of the largest drop
+CONF_PRIORITY_LOW_FROM: Final = "priority_low_from"  # °C below: starts the source itself
+# Of a room: how much it gives way (not set: as the house).
+CONF_ROOM_YIELD: Final = "room_priority_yield"
+# The fine tuning of the planner.
+CONF_FLOOR_HOURS: Final = "floor_hours"  # how far ahead a floor is planned
+CONF_FLOOR_EARLY_HOURS: Final = "floor_early_hours"  # filled so long before a warmer level
+CONF_SUN_HOURS: Final = "sun_hours"  # a call of a floor waits so long for the sun (0: never)
+CONF_SUN_DROP: Final = "sun_drop"  # °C a floor may cool meanwhile
+CONF_STORE_SHARE: Final = "store_share"  # % of the least load that must be asked for
+CONF_DEGREE_DAY_BASE: Final = "degree_day_base"  # °C
+CONF_FAST_REST: Final = "fast_rest"  # °C below the target radiator valves rest
 # The gas meter (m³, a total), e.g. from the P1 port.
 CONF_GAS_SENSOR: Final = "gas_sensor"
 # A thermostat as the heat source is boosted: the maximum of the house to start
@@ -328,6 +344,17 @@ HOUSE_DEFAULTS: Final = {
     CONF_BUNDLE_WAIT: 60,
     CONF_BUNDLE_DROP: 0.6,
     CONF_PRIORITY_YIELD: 0.5,
+    CONF_PRIORITY_FROM: 0.5,
+    CONF_PRIORITY_HOURS: 3.0,
+    CONF_PRIORITY_HIGH_WAIT: 25,
+    CONF_PRIORITY_HIGH_DROP: 75,
+    CONF_PRIORITY_LOW_FROM: 1.0,
+    CONF_FLOOR_HOURS: 12,
+    CONF_FLOOR_EARLY_HOURS: 4.0,
+    CONF_SUN_HOURS: 5.0,
+    CONF_SUN_DROP: 0.2,
+    CONF_STORE_SHARE: 50,
+    CONF_DEGREE_DAY_BASE: 16.5,
     CONF_BOILER_BOOST: True,
     CONF_SOURCE_CRITERION: CRITERION_NONE,
     CONF_SOURCE_COLD_BELOW: -5.0,
@@ -562,6 +589,7 @@ ROOM_DEFAULTS: Final = {
     CONF_FAST_SWITCHES: [],
     CONF_FAST_USES_SOURCE: True,
     CONF_FAST_BELOW: 0.7,
+    CONF_FAST_REST: 2.0,
     CONF_FAST_ROLE: FAST_ROLE_BOOST,
     CONF_FAST_MIN_OUTDOOR: 5.0,
     CONF_PASSIVE_POWER: 0.0,
