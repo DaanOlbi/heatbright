@@ -14,6 +14,8 @@ test("status: the boiler, outside and the coldest room first", async (p) => {
   await show(p, "status");
   await has(p, "Ketel: verwarmt", "2 ruimtes onder hun doel", "3.4°", "Bureau <b>x</b>");
   eq(await p.evaluate(() => [...card.shadowRoot.querySelectorAll(".r .n")].map((e) => e.textContent)), ["Bureau <b>x</b>", "Leefruimte", "Slaapkamer", "Badkamer"]);
+  // A cold room that does not ask for heat has no tick.
+  eq(await p.evaluate(() => card.shadowRoot.querySelector(".r ha-icon").getAttribute("icon")), "mdi:thermometer-low");
 });
 test("status: at most max_rooms, and a tap opens the room", async (p) => {
   await show(p, "status", { max_rooms: 2 });

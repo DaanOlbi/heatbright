@@ -32,7 +32,7 @@ export class StatusCard extends SmallCard {
 
   _row({ r, short }) {
     const a = r.attributes;
-    const icon = a.window_open ? "window-open-variant" : a.heating ? "fire" : a.heat_demand ? "timer-sand" : "check";
+    const icon = a.window_open ? "window-open-variant" : a.heating ? "fire" : a.heat_demand ? "timer-sand" : short >= 0.5 ? "thermometer-low" : "check";
     const target = num(a.target_temperature) === null ? "" : this._c("target", { temp: this._temp(a.target_temperature) });
     return `<div class="r" ${this._more(r.entity_id, a.room_name)}><ha-icon class="${a.heating && !a.window_open ? "hot" : ""}" icon="mdi:${icon}" aria-hidden="true"></ha-icon>
       <span class="n">${esc(a.room_name)}</span>
