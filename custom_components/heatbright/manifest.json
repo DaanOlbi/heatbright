@@ -1,0 +1,30 @@
+{
+  "domain": "heatbright",
+  "name": "HeatBright",
+  "after_dependencies": [
+    "calendar",
+    "frontend",
+    "generic_thermostat",
+    "http",
+    "lovelace",
+    "media_source",
+    "proximity",
+    "schedule",
+    "weather",
+    "websocket_api",
+    "workday"
+  ],
+  "categories": [
+    "climate.thermostats_heating"
+  ],
+  "codeowners": [
+    "@DaanOlbi"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/DaanOlbi/heatbright",
+  "integration_type": "hub",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/DaanOlbi/heatbright/issues",
+  "requirements": [],
+  "version": "0.2.0"
+}
