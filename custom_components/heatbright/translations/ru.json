@@ -982,12 +982,16 @@
           "data": {
             "temperature_aggregation": "Несколько датчиков",
             "calibration_entities": "Сущности калибровки",
-            "hysteresis": "Гистерезис"
+            "hysteresis": "Гистерезис",
+            "sensor_limit": "The room sensor ends the heat demand",
+            "sensor_limit_above": "Ends it from this much above the target"
           },
           "data_description": {
             "temperature_aggregation": "При нескольких датчиках: среднее, самый холодный или медиана.",
             "calibration_entities": "Числовые сущности TRV (смещение или внешняя температура).",
-            "hysteresis": "С датчиком комнаты он определяет защиту от заморозки: ниже него TRV приоткрываются, до защиты от заморозки плюс это значение. С «Догрев, пока работает котёл»: пока котёл работает на другие комнаты, комната догревается, когда она ниже цели меньше чем на это значение (ещё не просит тепла)."
+            "hysteresis": "С датчиком комнаты он определяет защиту от заморозки: ниже него TRV приоткрываются, до защиты от заморозки плюс это значение. С «Догрев, пока работает котёл»: пока котёл работает на другие комнаты, комната догревается, когда она ниже цели меньше чем на это значение (ещё не просит тепла).",
+            "sensor_limit": "On (default): while the room sensor is above the target, a TRV that still asks for heat does not start the heat source. Off: the TRV decides. Frost protection always goes first.",
+            "sensor_limit_above": "The heat demand ends at the target plus this value and may come back at the target. A small value keeps the room closer to its target, but can start the heat source more often."
           }
         },
         "windows_details": {

@@ -803,12 +803,16 @@
           "data": {
             "temperature_aggregation": "Meerdere sensoren",
             "calibration_entities": "Kalibratie-entiteiten",
-            "hysteresis": "Hysterese"
+            "hysteresis": "Hysterese",
+            "sensor_limit": "Kamersensor beëindigt de warmtevraag",
+            "sensor_limit_above": "Beëindigen vanaf zoveel boven het doel"
           },
           "data_description": {
             "temperature_aggregation": "Met meerdere sensoren: gemiddelde, de koudste of de mediaan.",
             "calibration_entities": "De number-entiteiten van de radiatorkraan (offset of externe temperatuur).",
-            "hysteresis": "Met een kamersensor bepaalt deze de vorstbeveiliging: daaronder worden de radiatorkranen opengezet, tot vorstbeveiliging plus deze waarde. Met 'Meeverwarmen als de ketel toch draait': zolang de ketel voor andere kamers draait, verwarmt de kamer mee als hij minder dan deze waarde onder zijn doeltemperatuur zit (hij vraagt nog niet om warmte)."
+            "hysteresis": "Met een kamersensor bepaalt deze de vorstbeveiliging: daaronder worden de radiatorkranen opengezet, tot vorstbeveiliging plus deze waarde. Met 'Meeverwarmen als de ketel toch draait': zolang de ketel voor andere kamers draait, verwarmt de kamer mee als hij minder dan deze waarde onder zijn doeltemperatuur zit (hij vraagt nog niet om warmte).",
+            "sensor_limit": "Aan (standaard): zolang de kamersensor boven het doel zit, start een kraan die nog warmte vraagt de warmtebron niet. Uit: de kraan beslist. De vorstbeveiliging gaat altijd voor.",
+            "sensor_limit_above": "De warmtevraag stopt bij het doel plus deze waarde en mag terugkomen op het doel. Een kleine waarde houdt de kamer dichter bij het doel, maar kan de warmtebron vaker laten starten."
           }
         },
         "windows_details": {

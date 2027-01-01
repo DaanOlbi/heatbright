@@ -444,6 +444,10 @@ CONF_HYSTERESIS: Final = "hysteresis"
 # Temperature command: the TRVs get a higher temperature while the room asks for
 # heat (decided from the room sensor with the hysteresis), the target otherwise.
 CONF_TRV_BOOST: Final = "trv_boost"
+# A TRV that still says heating does not ask for heat while the room sensor is this
+# much above the target (a TRV next to a cold wall reads colder than the room).
+CONF_SENSOR_LIMIT: Final = "sensor_limit"
+CONF_SENSOR_LIMIT_ABOVE: Final = "sensor_limit_above"
 # The room heats from the heat source of the house (off: its own heat, e.g. electric).
 CONF_USE_HOUSE_SOURCE: Final = "use_house_source"
 # A room of the heat source that may start it (on) or only takes heat while
@@ -621,6 +625,9 @@ ROOM_DEFAULTS: Final = {
     CONF_CALIBRATION_ENTITIES: [],
     CONF_HYSTERESIS: 0.3,
     CONF_TRV_BOOST: False,
+    CONF_SENSOR_LIMIT: True,
+    # Under this the boiler starts more often: the TRVs have a band of their own.
+    CONF_SENSOR_LIMIT_ABOVE: 0.5,
     CONF_STOP_TOLERANCE: 0.0,
     CONF_MIN_ON: 0,
     CONF_INERTIA_CONTROL: True,

@@ -388,6 +388,7 @@ class Room(
         self._calibration_written: dict[str, datetime] = {}
         self.sensor_failed = False
         self.external_failed = False
+        self._warm_enough = False  # the room sensor ended the demand of the TRVs
         self.signature: tuple | None = None
         # The schedule change an optimal start / stop already began for.
         self._optimal_for: datetime | None = None

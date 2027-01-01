@@ -7,4 +7,4 @@
  * also after Home Assistant stops serving the folder of the old version.
  * What the card exports is passed on for its tests (tests/card/page.html).
  */
-export * from "/heatbright/0.5.0/hb/card.js";
+export * from "/heatbright/0.5.1/hb/card.js";

@@ -104,6 +104,7 @@ NUMBER_LIMITS: dict[tuple[str, str], tuple[Any, ...]] = {
     ("schedule_optimal", "optimal_stop_minutes"): (5.0, 1440.0, 5.0, "min"),
     ("schedule_optimal", "stop_tolerance"): (0.0, 2.0, 0.1, "°C"),
     ("sensors_details", "hysteresis"): (0.1, 3.0, 0.1, "°C"),
+    ("sensors_details", "sensor_limit_above"): (0.0, 2.0, 0.1, "°C"),
     ("weather", "window_ignore_above"): (0.0, 40.0, 0.5, "°C"),
     ("weather_details", "compensation_below"): (-30.0, 15.0, 0.5, "°C"),
     ("weather_details", "compensation_offset"): (-3.0, 3.0, 0.1, "°C"),

@@ -78,6 +78,8 @@ from .const import (
     CONF_SCHEDULE,
     CONF_SCHEDULE_HELPER,
     CONF_SCHEDULE_SOURCE,
+    CONF_SENSOR_LIMIT,
+    CONF_SENSOR_LIMIT_ABOVE,
     CONF_SOLAR_OFFSET,
     CONF_SOURCE,
     CONF_STARTS_HOUSE_SOURCE,
@@ -1037,6 +1039,15 @@ class RoomSubentryFlow(_UnitForms, ConfigSubentryFlow):
             and not _no_hvac_action(self.hass, d)
         ):
             fields[_req(CONF_HYSTERESIS, d, ROOM_DEFAULTS)] = _number(0.1, 3, 0.1, "°C")
+        # The TRVs ask for heat by their own reading: the room sensor may end that.
+        if (
+            as_list(d.get(CONF_TEMP_SENSORS))
+            and d[CONF_SOURCE] == SOURCE_CLIMATE
+            and d.get(CONF_COMMAND_MODE) != COMMAND_HVAC
+            and not _boost_on(d)
+        ):
+            fields[_req(CONF_SENSOR_LIMIT, d, ROOM_DEFAULTS)] = _bool()
+            fields[_req(CONF_SENSOR_LIMIT_ABOVE, d, ROOM_DEFAULTS)] = _number(0, 2, 0.1, "°C")
         schema = vol.Schema(fields)
         if not fields:
             return await self._after_sensors()

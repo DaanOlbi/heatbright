@@ -110,6 +110,8 @@ Elke kamer heeft een eerste verwarming en eventueel een tweede.
 | Meerdere kamers op één pomp of zoneklep | Per kamer | Circuit: het relais van die pomp |
 | Kamer die de ketel niet mag starten | Naar keuze | "Kan de warmtebron starten" uit |
 
+Blijft een kraan warmte vragen terwijl de kamersensor al boven het doel zit, dan start HeatBright daarvoor de ketel niet. Je stelt dit per kamer in bij **Sensoren**: aan of uit, en vanaf hoeveel graden boven het doel (standaard 0,5 °C; een kleinere waarde houdt de kamer dichter bij het doel, maar kan de ketel vaker laten starten). De kraan zelf blijft open tot haar eigen voeler warm genoeg is; stel daarom ook de **kalibratie** in, of zet **Verwarmen op de kamersensor** aan.
+
 **Bijspringen** helpt alleen zolang de kamer te ver onder haar doel zit. **Eerst** verwarmt de kamer alleen bij zacht weer; de ketel start voor die kamer pas als dat niet volstaat. Een airco die koelt of die je zelf aanzette, blijft ongemoeid.
 
 Koelen met de integratie zit er niet in.

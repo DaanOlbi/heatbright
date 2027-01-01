@@ -803,12 +803,16 @@
           "data": {
             "temperature_aggregation": "Кілька датчиків",
             "calibration_entities": "Сутності калібрування",
-            "hysteresis": "Гістерезис"
+            "hysteresis": "Гістерезис",
+            "sensor_limit": "The room sensor ends the heat demand",
+            "sensor_limit_above": "Ends it from this much above the target"
           },
           "data_description": {
             "temperature_aggregation": "Якщо датчиків кілька: використовувати середнє, найнижче або медіанне значення.",
             "calibration_entities": "Числові сутності TRV, до яких записується калібрування (зміщення або зовнішня температура).",
-            "hysteresis": "За наявності датчика кімнати це значення визначає захист від замерзання: коли температура нижча, TRV примусово відкриваються до досягнення температури захисту від замерзання плюс це значення. Для функції «Додатковий нагрів під час роботи котла»: поки котел працює для інших кімнат, ця кімната догрівається, якщо її температура нижча за задану менше ніж на це значення (власного запиту на тепло ще немає)."
+            "hysteresis": "За наявності датчика кімнати це значення визначає захист від замерзання: коли температура нижча, TRV примусово відкриваються до досягнення температури захисту від замерзання плюс це значення. Для функції «Додатковий нагрів під час роботи котла»: поки котел працює для інших кімнат, ця кімната догрівається, якщо її температура нижча за задану менше ніж на це значення (власного запиту на тепло ще немає).",
+            "sensor_limit": "On (default): while the room sensor is above the target, a TRV that still asks for heat does not start the heat source. Off: the TRV decides. Frost protection always goes first.",
+            "sensor_limit_above": "The heat demand ends at the target plus this value and may come back at the target. A small value keeps the room closer to its target, but can start the heat source more often."
           }
         },
         "windows_details": {

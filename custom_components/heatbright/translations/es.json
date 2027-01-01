@@ -803,12 +803,16 @@
           "data": {
             "temperature_aggregation": "Varios sensores",
             "calibration_entities": "Entidades de calibración",
-            "hysteresis": "Histéresis"
+            "hysteresis": "Histéresis",
+            "sensor_limit": "The room sensor ends the heat demand",
+            "sensor_limit_above": "Ends it from this much above the target"
           },
           "data_description": {
             "temperature_aggregation": "Con varios sensores: la media, el más frío o la mediana.",
             "calibration_entities": "Las entidades numéricas de la válvula termostática (desfase o temperatura externa).",
-            "hysteresis": "Con un sensor de habitación, decide la protección antiheladas: por debajo, las válvulas termostáticas se fuerzan a abrirse hasta la protección antiheladas más este valor. Con Aprovechar la caldera en marcha: mientras la caldera funciona para otras habitaciones, la habitación aprovecha para calentarse cuando está por debajo de su objetivo en menos de este valor (aún no pide calor)."
+            "hysteresis": "Con un sensor de habitación, decide la protección antiheladas: por debajo, las válvulas termostáticas se fuerzan a abrirse hasta la protección antiheladas más este valor. Con Aprovechar la caldera en marcha: mientras la caldera funciona para otras habitaciones, la habitación aprovecha para calentarse cuando está por debajo de su objetivo en menos de este valor (aún no pide calor).",
+            "sensor_limit": "On (default): while the room sensor is above the target, a TRV that still asks for heat does not start the heat source. Off: the TRV decides. Frost protection always goes first.",
+            "sensor_limit_above": "The heat demand ends at the target plus this value and may come back at the target. A small value keeps the room closer to its target, but can start the heat source more often."
           }
         },
         "windows_details": {

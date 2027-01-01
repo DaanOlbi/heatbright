@@ -15,7 +15,10 @@ from .const import (
     CONF_BOILER_ENTITY,
     CONF_CIRCUIT,
     CONF_HYSTERESIS,
+    CONF_SENSOR_LIMIT,
+    CONF_SENSOR_LIMIT_ABOVE,
     CONF_STARTS_HOUSE_SOURCE,
+    CONF_TEMP_SENSORS,
     CONF_TOP_UP,
     CONF_USE_HOUSE_SOURCE,
     DOMAIN,
@@ -32,7 +35,7 @@ from .const import (
     SOURCE_GT,
     SOURCE_SWITCH,
 )
-from .device_trust import FALLBACK, OWN, TRUSTED, Verdict, judge
+from .device_trust import FALLBACK, OWN, TRUSTED, WARM, Verdict, judge
 from .engine import (
     KIND_NONE,
     KIND_OFF,
@@ -45,6 +48,7 @@ from .schedule import (
     ScheduleState,
 )
 from .util import (
+    as_list,
     climate_temp,
     valid,
 )
@@ -188,6 +192,8 @@ class RoomHeating:
                 or self._exercise_until is not None
                 or self.fast_on  # the model is the one of the first heating alone
                 or (self.opened_for_source and not self.is_floor)
+                # Its valves may still be open while the heat source runs for others.
+                or (self._warm_enough and self.house.heat_source_state()[1] is True)
                 or self._devices_unavailable()
             )
             self.learner.observe(
@@ -355,9 +361,29 @@ class RoomHeating:
             self.runtime_s += (now - self._heating_since).total_seconds()
             self._heating_since = now if self.heating else None
 
+    def _sensor_says_warm(self) -> bool:
+        """The room sensor is above the target: the TRVs do not ask for heat.
+
+        From the target plus the margin until the room is back at its target. Not
+        at the frost protection, nor without a room sensor that works.
+        """
+        current, target = self.current_temp, self.target_temperature
+        if (
+            not self.config.get(CONF_SENSOR_LIMIT)
+            or not as_list(self.config.get(CONF_TEMP_SENSORS))
+            or self.external_failed
+            or current is None
+            or target is None
+            or target <= self.frost_temp() + 1e-9
+        ):
+            return False
+        above = float(self.config[CONF_SENSOR_LIMIT_ABOVE])
+        return current > target and (self._warm_enough or current >= target + above - 1e-9)
+
     def _update_demand(self) -> None:
         """Whether the room asks for heat (hvac_action, else the hysteresis; relays: on)."""
         demand = False
+        warm, self._warm_enough = self._sensor_says_warm(), False
         if self._exercise_until is not None or self.opened_for_source:
             # The valves are exercised, or kept open or topped up for the heat
             # source: no heat is asked for.
@@ -397,9 +423,18 @@ class RoomHeating:
                     else None,
                     not_accepted=expected is not None,
                 )
+                asks = verdict.heating
+                if verdict.kind == OWN:
+                    # No hvac_action: heating is decided with the hysteresis, like a relay.
+                    current, target = verdict.current, verdict.target
+                    asks = current <= target - hysteresis or (  # type: ignore[operator]
+                        current < target + hysteresis and self.heat_demand  # type: ignore[operator]
+                    )
+                if warm and asks:
+                    verdict = Verdict(WARM, "asks for heat, the room sensor is above the target")
                 verdicts[entity_id] = verdict
-                if verdict.kind == TRUSTED:
-                    demand = demand or verdict.heating
+                if verdict.kind in (TRUSTED, OWN):
+                    demand = demand or asks
                 elif verdict.kind == FALLBACK:
                     # It does not take the target: the room's own temperature and
                     # target decide, with the hysteresis (#104).
@@ -413,13 +448,7 @@ class RoomHeating:
                         )
                     ):
                         demand = True  # below the band, or inside it while heating
-                elif verdict.kind == OWN:
-                    # No hvac_action: heating is decided with the hysteresis, like a relay.
-                    current, target = verdict.current, verdict.target
-                    if current <= target - hysteresis or (  # type: ignore[operator]
-                        current < target + hysteresis and self.heat_demand  # type: ignore[operator]
-                    ):
-                        demand = True
+            self._warm_enough = warm
             self.device_verdicts = verdicts
             if self._top_up_settle:
                 if self._in_top_up_band() or (

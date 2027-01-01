@@ -355,7 +355,7 @@ export const DetailsMixin = (Base) =>
           // A thermostat whose report the room does not believe (device_trust):
           // why, under its name. Nothing when it is believed, or off.
           const verdict = a.device_trust?.[entityId]?.verdict;
-          const distrust = verdict === "fallback" || verdict === "ignored";
+          const distrust = verdict === "fallback" || verdict === "ignored" || verdict === "warm";
           const note = distrust ? `<small class="trust">${esc(this._t(`trust_${verdict}`))}</small>` : "";
           return `<div class="wide dev link ${bad || distrust ? "bad" : ""}" ${this._more(entityId)}>
               ${this._icon(icon)}

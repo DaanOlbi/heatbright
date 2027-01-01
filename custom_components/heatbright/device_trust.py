@@ -11,6 +11,8 @@ evaluation, with the reason, and the room's heat demand is built from them:
 - ``ignored``: it says heating while its own reading is over a degree above its
   own target (#111); it contradicts itself, an old report.
 - ``trusted``: what it reports is believed (heating or not).
+- ``warm``: it asks for heat while the room sensor is above the target already
+  (the room decides this, ``RoomHeating.warm_enough``).
 - ``own``: it reports no ``hvac_action``; its own reading and target decide,
   with the hysteresis, like a relay.
 
@@ -29,6 +31,7 @@ OFF: Final = "off"
 IGNORED: Final = "ignored"
 TRUSTED: Final = "trusted"
 OWN: Final = "own"
+WARM: Final = "warm"
 
 # A thermostat that says "heating" while its own reading is more than this above
 # its own target contradicts itself: it regulates within a few tenths around the
